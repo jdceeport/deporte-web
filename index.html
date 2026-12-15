@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<script>/*build:1797361821*/(function(){try{var B="1797361821";fetch(location.pathname,{cache:"no-cache"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/\/\*build:(\d+)\*\//);if(m&&m[1]!==B&&sessionStorage.getItem("dep_rec")!==m[1]){sessionStorage.setItem("dep_rec",m[1]);location.reload()}}).catch(function(){})}catch(e){}})();</script>
+<meta charset="utf-8">
+<title>Deporte</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#10b981">
+<link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.svg"><link rel="manifest" href="manifest.json">
+<style>
+.entrada{position:fixed;inset:0;z-index:300;background:#f5f5f2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.entrada h1{margin:0;font-size:24px;color:#1c1c1e}.entrada p{margin:0;color:#6b6b70;max-width:340px;line-height:1.5}
+.entrada .google{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e7e7e2;border-radius:12px;padding:12px 20px;font-weight:600;font-size:15px;box-shadow:0 2px 8px #0001;cursor:pointer;color:#1c1c1e}
+.entrada .sec{background:none;border:1px solid #e7e7e2;border-radius:10px;padding:8px 14px;cursor:pointer}
+</style>
+<script src="supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"></script>
+<script src="servidor.js?v=b951e508"></script>
+<script src="arranque.js?v=b951e508"></script>
+<style>
+:root{--bg:#f5f5f2;--card:#fff;--tx:#1c1c1e;--mut:#6b6b70;--bd:#e7e7e2;--ac:#10b981;--da:#ef4444;--dk:#1c1c1e}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);font-size:15px;-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 14px 4px;border-bottom:1px solid var(--bd)}
+.hin{max-width:900px;margin:0 auto}
+h1{font-size:21px;margin:0 0 8px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1px solid var(--bd);background:#fff;border-radius:999px;padding:7px 12px;font-size:14px;cursor:pointer;white-space:nowrap;color:var(--tx)}
+.chip.on{background:var(--dk);color:#fff;border-color:var(--dk)}
+.chip .n{font-size:12px;opacity:.7;margin-left:4px}
+main{padding:12px 14px 80px;max-width:900px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h2{font-size:17px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.card h3{font-size:15px;margin:14px 0 4px}
+.mut{color:var(--mut);font-size:13px}
+.btn{border:0;border-radius:12px;padding:10px 14px;font-size:15px;cursor:pointer;background:var(--dk);color:#fff;font-weight:600;font-family:inherit}
+.btn.sec{background:#fff;color:var(--tx);border:1px solid var(--bd)}
+.btn.ac{background:var(--ac)}.btn.da{background:var(--da)}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:10px}
+.btn.big{width:100%;padding:16px;font-size:17px;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{justify-content:space-between}
+.item{display:flex;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--bd);cursor:pointer}
+.item:last-child{border-bottom:0}
+.grow{flex:1;min-width:0}
+.tit{font-weight:600}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:8px;background:#f1f1ee;color:var(--mut);margin:3px 4px 0 0}
+.tag.v{background:#fee2e2;color:#b91c1c}.tag.p{background:#fef3c7;color:#b45309}.tag.o{background:#d1fae5;color:#047857}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-bottom:12px}
+.stat{background:#fff;border:1px solid var(--bd);border-radius:14px;padding:10px;text-align:center}
+.stat b{display:block;font-size:21px}
+.stat span{font-size:12px;color:var(--mut)}
+.chk{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid var(--bd);cursor:pointer;user-select:none}
+.chk:last-child{border-bottom:0}
+.box{width:24px;height:24px;border:2px solid #c9c9c4;border-radius:7px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:700}
+.chk.on .box{background:var(--ac);border-color:var(--ac)}
+.chk.on .t{color:var(--mut);text-decoration:line-through}
+.salida{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:760px){.salida{grid-template-columns:2fr 1fr}}
+.ringc{text-align:center}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.modal{background:#fff;width:100%;max-width:580px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px}
+@media(min-width:600px){.ov{align-items:center}.modal{border-radius:18px}}
+label.f{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--bd);border-radius:10px;background:#fff;color:var(--tx)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.ej{border:1px solid var(--bd);border-radius:14px;padding:10px;margin-bottom:10px;background:#fcfcfa}
+.ser{display:grid;grid-template-columns:34px 1fr 1fr 36px;gap:6px;align-items:center;margin-top:6px}
+.ser input{padding:7px 8px}
+.x{border:0;background:none;font-size:18px;cursor:pointer;color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--dk);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.3s;z-index:30;pointer-events:none}
+#toast.on{opacity:1}
+a{color:#2563eb}
+.vacio{color:var(--mut);font-size:14px;padding:6px 2px}
+.mini{width:52px;height:52px;border-radius:10px;object-fit:cover;flex:0 0 auto;background:#f1f1ee}
+.mini.ph{display:flex;align-items:center;justify-content:center;font-size:24px}
+.fmini{position:relative;flex:0 0 auto;display:inline-block}
+.rcard{display:flex;gap:14px;align-items:flex-start}
+.rfoto{flex:0 0 auto;padding-top:2px}
+.rfoto .mini{width:120px;height:120px;border-radius:14px}
+.rfoto .mini.ph{width:64px;height:64px;font-size:24px;opacity:.7}
+.rfoto .fmini .dcam{width:32px;height:32px;font-size:14px}
+@media(max-width:520px){.rfoto .mini{width:92px;height:92px}.rfoto .mini.ph{width:52px;height:52px}}
+.rfoto.med .mini{width:96px;height:96px}.rfoto.med .mini.ph{width:56px;height:56px}
+@media(max-width:520px){.rfoto.med .mini{width:76px;height:76px}.rfoto.med .mini.ph{width:48px;height:48px}}
+.fmini .dcam{width:24px;height:24px;font-size:11px;right:-5px;bottom:-5px;border-width:1.5px}
+.grp{font-size:13px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.4px;margin:12px 2px 0}
+.tag.etq{background:#ecfdf5;color:#047857;cursor:pointer}.tag.etq.on{background:#047857;color:#fff}
+.chip.etq.on{background:#047857;border-color:#047857}
+.fetq{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px}
+.enlrow{display:flex;gap:6px;align-items:center;margin-bottom:6px}.enlrow .ic{width:26px;text-align:center;font-size:18px;flex:0 0 auto}
+.dfoto{position:relative;width:100%;max-width:360px;margin:0 auto 10px;cursor:zoom-in}
+.dfoto img{width:100%;max-height:240px;object-fit:cover;border-radius:14px;display:block}
+.dlupa{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.55);color:#fff;border-radius:10px;padding:3px 8px;font-size:12px;pointer-events:none}
+.dcam{position:absolute;right:-6px;bottom:-6px;width:36px;height:36px;border-radius:50%;border:2px solid #fff;background:var(--ac);color:#fff;font-size:16px;padding:0;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.czona{border:2px dashed var(--bd);border-radius:14px;background:#fafaf7;min-height:120px;display:flex;align-items:center;justify-content:center;gap:12px;padding:10px;cursor:pointer;text-align:center;color:var(--mut);font-size:13px;outline:none;position:relative}
+.czona:focus{border-color:var(--ac);background:#fff}
+.czona.sobre{border-color:var(--ac);background:#ecfdf5;color:#047857}
+.czona img{max-width:120px;max-height:110px;object-fit:contain;border-radius:8px;background:#fff;cursor:zoom-in}
+.czona .czt b{display:block;font-size:22px;margin-bottom:4px}
+.czona.subiendo::after{content:'Preparando…';position:absolute;inset:0;background:rgba(255,255,255,.88);display:flex;align-items:center;justify-content:center;font-weight:600;color:#047857;border-radius:12px}
+.czb{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 6px}.czb .btn{flex:1;min-width:80px}
+.czu{display:flex;gap:6px}.czu input{flex:1;font-size:14px;padding:7px 10px}
+#zoomC{position:fixed;inset:0;background:rgba(15,15,15,.94);z-index:60;display:none;touch-action:none;overflow:hidden;user-select:none}
+#zoomC.on{display:block}
+#zoomC img{position:absolute;left:50%;top:50%;max-width:96vw;max-height:86vh;transform-origin:0 0;will-change:transform;background:#fff;border-radius:6px;-webkit-user-drag:none}
+#zoomC .zb{position:absolute;display:flex;gap:8px;z-index:2}
+#zoomC .zb button,#zoomC .zb a{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:12px;min-width:44px;height:44px;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none;padding:0 10px;font-family:inherit}
+#zoomC .zt{top:12px;right:12px}
+#zoomC .zbot{bottom:16px;left:50%;transform:translateX(-50%)}
+#zoomC .zh{position:absolute;top:14px;left:14px;right:120px;line-height:1.3;color:rgba(255,255,255,.7);font-size:13px}
+</style>
+</head>
+<body>
+<div class="entrada" id="entrada"><div style="font-size:54px">🏅</div><h1>Deporte</h1><p>Cargando…</p></div>
+<header><div class="hin"><h1>&#x1f3c5; Deporte</h1><div class="tabs" id="tabs"></div></div></header>
+<main id="main"><p class="mut">Cargando&#x2026;</p></main>
+<div id="modal"></div>
+<div id="toast"></div>
+<datalist id="dlEj"></datalist>
+
+<script>
+ 
+let D = null, vista = 'inicio';
+let SUB = { bici: null, bt: 'mant', sec: 'bicis' };
+let SAL = { bici: null, fase: 'mant' };
+let G = null;
+let R = null;
+let CH = {};
+let pendCH = null;
+
+const TABS = [['inicio','\ud83c\udfe0','Inicio'],['mtb','\ud83d\udeb5','MTB'],['caminar','\ud83d\udeb6','Caminar'],['gymfuera','\ud83c\udfcb\ufe0f','Gym fuera'],['gymcasa','\ud83d\udcaa','Gym en casa'],['rutas','\ud83d\uddfa\ufe0f','Rutas'],['club','\ud83d\udc65','Club'],['bicis','\ud83d\udeb2','Bicis'],['talleres','\ud83d\udd27','Talleres']];
+const DEP = { mtb:'\ud83d\udeb5 MTB', caminar:'\ud83d\udeb6 Caminar', gymfuera:'\ud83c\udfcb\ufe0f Gym fuera', gymcasa:'\ud83d\udcaa Gym en casa' };
+const CATS = ['Cuadro','Horquilla','Amortiguador','Ruedas','Cubiertas','Frenos','Transmisi\u00f3n','Cambio','Tija','Pedales','Manillar / Potencia','Sill\u00edn','Pu\u00f1os','Motor / Bater\u00eda','Electr\u00f3nica','Otros'];
+const FASES = [['mant','\ud83d\udee0\ufe0f','Mantenimiento'],['mochila','\ud83c\udf92','Mochila'],['previos','\ud83d\udcc5','Preparativos'],['final','\ud83c\udfc1','Checklist final']];
+const FASE_DESC = {
+  mant:'Tareas vencidas o que tocan pronto en esta bici. M\u00e1rcalas al revisarlas o reg\u00edstralas como hechas.',
+  mochila:'Equipamiento de emergencia y herramientas para ser autosuficiente en la monta\u00f1a.',
+  previos:'La noche anterior o unas horas antes: ropa, cargas, agua y comida.',
+  final:'Revisi\u00f3n final de seguridad justo antes de empezar a pedalear.'
+};
+
+ 
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { if (v === '' || v == null) return ''; const n = Number(String(v).replace(',', '.')); return isNaN(n) ? '' : n; };
+const n0 = v => Number(num(v)) || 0;
+const fnum = v => (v === '' || v == null) ? '' : String(Math.round(Number(v) * 100) / 100).replace('.', ',');
+const ff = f => f ? String(f).split('-').reverse().join('/') : '';
+const ffc = f => f ? String(f).split('-').reverse().slice(0, 2).join('/') : '';
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const addDias = (f, n) => { const d = new Date(f + 'T00:00:00'); d.setDate(d.getDate() + n); return iso(d); };
+const diasEntre = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5);
+const hm = m => { m = n0(m); if (!m) return ''; const h = Math.floor(m / 60); return h ? h + 'h ' + String(m % 60).padStart(2, '0') + "'" : m + "'"; };
+const estrellas = n => n ? '\u2b50'.repeat(n0(n)) : '';
+const bici = id => D.Bicis.find(b => b.id === id);
+const taller = id => D.Talleres.find(t => t.id === id);
+const optsBicis = () => D.Bicis.map(b => [b.id, b.nombre]);
+const optsTalleres = () => [['', '\u2014']].concat(D.Talleres.map(t => [t.id, t.nombre]));
+
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 2200); }
+function err(e) { toast('\u26a0\ufe0f ' + (e && e.message ? e.message : e)); }
+function api(fn, ...args) { return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(e => { err(e); rej(e); })[fn](...args)); }
+function recargar() { return api('getData').then(d => { D = d; prepararCH(); render(); }); }
+async function guardar(hoja, obj, msg) { await api('guardar', hoja, obj); toast(msg || 'Guardado \u2705'); await recargar(); }
+async function borrar(hoja, id) { await api('borrar', hoja, id); toast('Borrado'); await recargar(); }
+function ir(v) { vista = v; SUB.bici = null; SUB.sec = 'bicis'; G = null; window.scrollTo(0, 0); render(); }
+
+function kmBici(b) {
+  if (!b) return 0;
+  return n0(b.km_inicial) + D.Sesiones.filter(s => s.deporte === 'mtb' && s.bici_id === b.id).reduce((a, s) => a + n0(s.km), 0);
+}
+
+function estadoPlan(p) {
+  const km = kmBici(bici(p.bici_id));
+  const prox = p.proxima_fecha || ((p.ultima_fecha && p.cada_dias) ? addDias(p.ultima_fecha, n0(p.cada_dias)) : '');
+  const proxKm = (p.cada_km !== '' && p.ultimo_km !== '' && p.ultimo_km != null) ? n0(p.ultimo_km) + n0(p.cada_km) : null;
+  const dias = prox ? diasEntre(D.hoy, prox) : null;
+  const faltaKm = proxKm != null ? proxKm - km : null;
+  let st = 'ok';
+  if ((dias != null && dias < 0) || (faltaKm != null && faltaKm <= 0)) st = 'vencido';
+  else if ((dias != null && dias <= 14) || (faltaKm != null && faltaKm <= 50)) st = 'pronto';
+  else if (dias == null && faltaKm == null) st = 'sin';
+  return { st, prox, dias, proxKm, faltaKm };
+}
+function tagPlan(e) {
+  const partes = [];
+  if (e.prox) partes.push(e.dias < 0 ? 'vencido ' + ff(e.prox) : 'pr\u00f3ximo ' + ff(e.prox));
+  if (e.faltaKm != null) partes.push(e.faltaKm <= 0 ? 'pasado ' + fnum(-e.faltaKm) + ' km' : 'faltan ' + fnum(e.faltaKm) + ' km');
+  const cls = { vencido: 'v', pronto: 'p', ok: 'o', sin: '' }[e.st];
+  return `<span class="tag ${cls}">${e.st === 'sin' ? 'sin registrar' : esc(partes.join(' \u00b7 '))}</span>`;
+}
+
+/* ================= Formulario gen\u00e9rico ================= */
+let FORM = null;
+function formulario(tit, campos, val, ok, del) {
+  val = val || {};
+  FORM = { campos, ok, del, val, conf: false };
+  let h = `<div class="ov" onclick="if(event.target===this)cerrar()"><div class="modal"><h2 style="margin:0 0 4px">${esc(tit)}</h2><div class="grid2">`;
+  campos.forEach(c => {
+    let v = val[c.k] != null && val[c.k] !== '' ? val[c.k] : (c.d != null ? c.d : '');
+    if (c.t === 'number') v = fnum(v);
+    const full = (c.full || c.t === 'textarea') ? ' style="grid-column:1/-1"' : '';
+    h += `<div${full}><label class="f">${esc(c.l)}</label>`;
+    if (c.t === 'chips') { FORM.sel = new Set(String(v || '').split(',').map(s => s.trim()).filter(Boolean)); h += `<div id="chips_${c.k}"></div><div class="row" style="margin-top:6px;flex-wrap:nowrap"><input id="nuevo_${c.k}" placeholder="A\u00f1adir otra persona\u2026" onkeydown="if(event.key==='Enter'){event.preventDefault();chipNuevo('${c.k}')}"><button class="btn sm sec" onclick="chipNuevo('${c.k}')">+</button></div>`; FORM.chipsK = c.k; }
+    else if (c.t === 'file') { FORM.fileK = c.k; FORM.file = null; h += `<input type="file" id="f_${c.k}" accept=".gpx,.kml,.kmz,.fit,.tcx" onchange="leerFichero(this)"><div class="mut" id="finfo">${val.track_id ? `Track guardado: <a target="_blank" href="${esc(val.track_url)}">abrir</a> \u00b7 <a href="#" onclick="event.preventDefault();FORM.quitarTrack=true;this.parentNode.textContent='Se quitar\u00e1 al guardar'">quitar</a>` : 'GPX, KML, FIT o TCX. Con GPX relleno km y desnivel.'}</div>`; }
+    else if (c.t === 'foto') { FORM.foto = null; FORM.fotoK = c.k; h += dZona(val); }
+    else if (c.t === 'etq') { FORM.etq = new Set(String(v || '').split(',').map(x => x.trim()).filter(Boolean)); FORM.etqK = c.k; h += `<div id="etq_box"></div><div class="row" style="margin-top:6px;flex-wrap:nowrap"><input id="etq_nueva" placeholder="Otra etiqueta: Letur, nocturna, con Alba\u2026" onkeydown="if(event.key==='Enter'){event.preventDefault();etqNueva()}"><button class="btn sm sec" type="button" onclick="etqNueva()">+</button></div>`; }
+    else if (c.t === 'enlaces') { FORM.enl = enlacesDe(v).map(e => e.u); if (!FORM.enl.length) FORM.enl = ['']; FORM.enlK = c.k; h += `<div id="enl_box"></div>`; }
+    else if (c.t === 'select') h += `<select id="f_${c.k}" ${c.onch ? `onchange="${c.onch}"` : ''}>${c.o.map(o => `<option value="${esc(o[0])}"${String(o[0]) === String(v) ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
+    else if (c.t === 'textarea') h += `<textarea id="f_${c.k}" rows="3">${esc(v)}</textarea>`;
+    else h += `<input id="f_${c.k}" type="${c.t === 'date' ? 'date' : 'text'}" ${c.t === 'number' ? 'inputmode="decimal"' : ''} value="${esc(v)}" ${c.list ? 'list="dlf_' + c.k + '"' : ''} ${c.ph ? 'placeholder="' + esc(c.ph) + '"' : ''}>` +
+      (c.list ? `<datalist id="dlf_${c.k}">${c.list.map(x => `<option value="${esc(x)}">`).join('')}</datalist>` : '');
+    h += `</div>`;
+  });
+  h += `</div><div class="row sp" style="margin-top:16px">${del ? '<button class="btn da sm" id="bdel" onclick="formBorrar()">\ud83d\uddd1 Borrar</button>' : '<span></span>'}<div class="row"><button class="btn sec" onclick="cerrar()">Cancelar</button><button class="btn ac" onclick="formOk()">Guardar</button></div></div></div></div>`;
+  $('#modal').innerHTML = h;
+  if (FORM.chipsK) pintarChips();
+  if (FORM.etqK) pintarEtq();
+  if (FORM.enlK) pintarEnl();
+}
+
+/* Selector r\u00e1pido de compa\u00f1eros */
+function personasOrdenadas() {
+  const cuenta = {};
+  D.Sesiones.forEach(s => String(s.companeros || '').split(',').map(x => x.trim()).filter(Boolean).forEach(n => cuenta[n] = (cuenta[n] || 0) + 1));
+  const nombres = D.Personas.filter(p => p.activo !== 'no').map(p => p.nombre);
+  Object.keys(cuenta).forEach(n => { if (nombres.indexOf(n) < 0) nombres.push(n); });
+  return nombres.sort((a, b) => (cuenta[b] || 0) - (cuenta[a] || 0) || a.localeCompare(b));
+}
+function pintarChips() {
+  const todos = personasOrdenadas();
+  FORM.sel.forEach(n => { if (todos.indexOf(n) < 0) todos.push(n); });
+  $('#chips_' + FORM.chipsK).innerHTML = todos.length
+    ? `<div class="row">${todos.map(n => `<button class="chip ${FORM.sel.has(n) ? 'on' : ''}" onclick="chipToggle(this.dataset.n)" data-n="${esc(n)}">${FORM.sel.has(n) ? '\u2713 ' : ''}${esc(n)}</button>`).join('')}</div>`
+    : '<div class="mut">A\u00fan no tienes compa\u00f1eros. Escr\u00edbelos abajo o a\u00f1\u00e1delos en \ud83d\udc65 Club.</div>';
+}
+function chipToggle(n) { FORM.sel.has(n) ? FORM.sel.delete(n) : FORM.sel.add(n); pintarChips(); }
+function chipNuevo(k) {
+  const i = $('#nuevo_' + k); const n = i.value.trim(); if (!n) return;
+  FORM.sel.add(n); FORM.nuevos = (FORM.nuevos || []).concat(n); i.value = ''; pintarChips();
+}
+
+/* Foto: se reduce en el m\u00f3vil (grande para Drive + miniatura para la lista) */
+function leerFoto(inp) {
+  const f = inp.files[0]; if (!f) return;
+  $('#fotoinfo').textContent = 'Preparando foto\u2026';
+  const img = new Image();
+  img.onload = () => {
+    const red = (max, q) => { const k = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q); };
+    const mini = red(240, 0.7);
+    FORM.foto = { b64: red(1600, 0.82).split(',')[1], mini };
+    FORM.quitarFoto = false;
+    $('#fotoinfo').innerHTML = `<img src="${mini}" style="max-width:140px;border-radius:10px;display:block;margin:6px 0">Lista para subir al guardar`;
+    URL.revokeObjectURL(img.src);
+  };
+  img.onerror = () => { $('#fotoinfo').textContent = 'No he podido leer esa imagen'; };
+  img.src = URL.createObjectURL(f);
+}
+
+/* Lectura de fichero de track */
+function leerFichero(inp) {
+  const f = inp.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const b64 = String(r.result).split(',')[1];
+    FORM.file = { nombre: f.name, b64, mime: f.type || 'application/octet-stream' };
+    let info = '\ud83d\udccd ' + esc(f.name) + ' listo para subir';
+    if (/\.gpx$/i.test(f.name)) {
+      try {
+        const t = analizarGPX(decodeURIComponent(escape(atob(b64))));
+        if (t.pts.length > 1) {
+          info += ` \u00b7 ${fnum(Math.round(t.km * 10) / 10)} km \u00b7 +${Math.round(t.desn)} m`;
+          const fk = $('#f_km'), fd = $('#f_desnivel');
+          if (fk && !fk.value) fk.value = fnum(Math.round(t.km * 10) / 10);
+          if (fd && !fd.value) fd.value = Math.round(t.desn);
+          const fn = $('#f_titulo') || $('#f_nombre');
+          if (fn && !fn.value && t.nombre) fn.value = t.nombre;
+          const fdur = $('#f_duracion_min');
+          if (fdur && !fdur.value && t.min) fdur.value = t.min;
+        }
+      } catch (e) { }
+    }
+    $('#finfo').innerHTML = info;
+  };
+  r.readAsDataURL(f);
+}
+
+async function formOk() {
+  const o = {};
+  for (const c of FORM.campos) {
+    let v;
+    if (c.t === 'chips') v = [...FORM.sel].join(', ');
+    else if (c.t === 'etq') v = [...FORM.etq].join(', ');
+    else if (c.t === 'enlaces') v = FORM.enl.map(x => String(x).trim()).filter(Boolean).join('\n');
+    else if (c.t === 'file' || c.t === 'foto') continue;
+    else { v = $('#f_' + c.k).value.trim(); if (c.t === 'number') v = num(v); }
+    if (c.req && v === '') { toast('Falta: ' + c.l); return; }
+    o[c.k] = v;
+  }
+  if (FORM.val.id) o.id = FORM.val.id;
+  const F = FORM; cerrar();
+  if (F.quitarTrack) { o.track_id = ''; o.track_url = ''; }
+  if (F.quitarFoto) { o.foto_id = ''; o.foto_url = ''; o.mini = ''; }
+  if (F.fotoLista) { o.foto_id = F.fotoLista.id; o.foto_url = F.fotoLista.url; o.mini = F.fotoLista.mini; }
+  if (F.foto) {
+    toast('Subiendo foto\u2026');
+    try { const r = await api('subirFoto', o.nombre || o.titulo || F.nombreFoto || 'foto', F.foto.b64); o.foto_id = r.id; o.foto_url = r.url; o.mini = F.foto.mini; }
+    catch (e) { return; }
+  }
+  if (F.file) {
+    toast('Subiendo track\u2026');
+    try { const r = await api('subirTrack', F.file.nombre, F.file.b64, F.file.mime); o.track_id = r.id; o.track_url = r.url; }
+    catch (e) { return; }
+  }
+  if (F.nuevos && F.nuevos.length) {
+    const existentes = D.Personas.map(p => p.nombre.toLowerCase());
+    const alta = F.nuevos.filter(n => (o.companeros || o.companeros_prog) && (o.companeros || o.companeros_prog).indexOf(n) >= 0 && existentes.indexOf(n.toLowerCase()) < 0).map(n => ({ nombre: n, del_club: 'si', activo: 'si' }));
+    if (alta.length) await api('guardarLote', 'Personas', alta);
+  }
+  F.ok(o);
+}
+function formBorrar() {
+  if (!FORM.conf) { FORM.conf = true; $('#bdel').textContent = '\u00bfSeguro? Toca otra vez'; return; }
+  const f = FORM.del; cerrar(); f();
+}
+function cerrar() { $('#modal').innerHTML = ''; }
+
+/* ================= Render ================= */
+function render() {
+  $('#tabs').innerHTML = TABS.map(t => `<button class="chip ${vista === t[0] || (vista === 'salida' && t[0] === 'mtb') ? 'on' : ''}" onclick="ir('${t[0]}')">${t[1]} ${t[2]}</button>`).join('');
+  if (!D) return;
+  const ejs = new Set();
+  D.Rutinas.forEach(r => parseEj(r.ejercicios).forEach(e => e.n && ejs.add(e.n)));
+  D.Series.forEach(s => s.ejercicio && ejs.add(s.ejercicio));
+  $('#dlEj').innerHTML = [...ejs].sort().map(x => `<option value="${esc(x)}">`).join('');
+  const V = { inicio: vInicio, salida: vSalida, mtb: () => vDeporte('mtb'), caminar: () => vDeporte('caminar'),
+    gymfuera: () => vGym('gymfuera'), gymcasa: () => vGym('gymcasa'), bicis: vBicis, talleres: vTalleres, rutas: vRutas, club: vClub };
+  $('#main').innerHTML = V[vista]();
+}
+
+/* ---------- Inicio ---------- */
+function vInicio() {
+  const mes = D.hoy.slice(0, 7);
+  const delMes = D.Sesiones.filter(s => String(s.fecha).slice(0, 7) === mes);
+  const kmM = dep => delMes.filter(s => s.deporte === dep).reduce((a, s) => a + n0(s.km), 0);
+  let h = `<button class="btn big ac" onclick="nuevaSalida()">\ud83d\udeb5 Nueva salida en bici (checklist)</button>`;
+  h += `<div class="stats">
+    <div class="stat"><b>${delMes.filter(s => s.deporte === 'mtb').length}</b><span>salidas MTB</span></div>
+    <div class="stat"><b>${fnum(kmM('mtb')) || 0}</b><span>km MTB</span></div>
+    <div class="stat"><b>${fnum(kmM('caminar')) || 0}</b><span>km caminando</span></div>
+    <div class="stat"><b>${delMes.filter(s => s.deporte === 'gymfuera' || s.deporte === 'gymcasa').length}</b><span>entrenos gym</span></div></div>
+    <p class="mut" style="margin:-4px 0 12px">Resumen de este mes</p>`;
+
+  const prog = D.Rutas.filter(r => r.estado === 'programada' && (!r.fecha_prog || diasEntre(D.hoy, r.fecha_prog) >= -7))
+    .sort((a, b) => String(a.fecha_prog || '9999').localeCompare(String(b.fecha_prog || '9999')));
+  if (prog.length) h += `<div class="card"><h2>\ud83d\udcc5 Salidas programadas <button class="btn sm sec" onclick="FRUTA='programada';ir('rutas')">Ver</button></h2>${prog.map(r => `<div class="item"><div class="grow" onclick="formRuta('${r.id}')"><div class="tit">${ICR[r.deporte] || '\ud83d\udeb5'} ${esc(r.nombre)}</div>${tagProg(r)}${r.km !== '' ? `<span class="tag">${fnum(r.km)} km</span>` : ''}${r.desnivel !== '' ? `<span class="tag">+${fnum(r.desnivel)} m</span>` : ''}
+      ${r.quedada || r.companeros_prog ? `<div class="mut" style="margin-top:3px">${r.quedada ? '\ud83d\udccd ' + esc(r.quedada) : ''}${r.quedada && r.companeros_prog ? ' \u00b7 ' : ''}${r.companeros_prog ? '\ud83d\udc65 ' + esc(r.companeros_prog) : ''}</div>` : ''}
+      ${r.restaurante ? `<div class="mut" style="margin-top:3px">\ud83c\udf7d\ufe0f Comida en ${esc(r.restaurante)}${r.rest_tel ? ` \u00b7 <a href="tel:${esc(String(r.rest_tel).replace(/\s/g, ''))}" onclick="event.stopPropagation()">\ud83d\udcde reservar</a>` : ''}</div>` : ''}
+      <div style="margin-top:8px"><button class="btn sm ${r.fecha_prog && r.fecha_prog > D.hoy ? 'sec' : 'ac'}" title="Cuando la hagas, ap\u00fantala aqu\u00ed" onclick="event.stopPropagation();hacerRuta('${r.id}')">\u2714 Marcar como hecha</button></div></div>${r.mini ? `<div class="rfoto med">${fotoMini('Rutas', r, '\ud83d\udcf7')}</div>` : ''}</div>`).join('')}</div>`;
+
+  const avisos = D.Plan.filter(p => p.activo !== 'no').map(p => ({ p, e: estadoPlan(p) })).filter(x => x.e.st === 'vencido' || x.e.st === 'pronto')
+    .sort((a, b) => (a.e.st === 'vencido' ? 0 : 1) - (b.e.st === 'vencido' ? 0 : 1));
+  const pend = D.Mantenimientos.filter(m => m.estado === 'pendiente');
+  h += `<div class="card"><h2>\ud83d\udee0\ufe0f Mantenimiento</h2>`;
+  if (!avisos.length && !pend.length) h += `<div class="vacio">Todo al d\u00eda \u2705</div>`;
+  avisos.forEach(x => h += `<div class="item" onclick="verBici('${x.p.bici_id}','mant')"><div class="grow"><div class="tit">${esc(x.p.tarea)}</div><span class="tag">${esc((bici(x.p.bici_id) || {}).nombre)}</span>${tagPlan(x.e)}</div></div>`);
+  pend.forEach(m => h += `<div class="item" onclick="verBici('${m.bici_id}','mant')"><div class="grow"><div class="tit">\ud83d\udd27 ${esc(m.tarea)}</div><span class="tag">${esc((bici(m.bici_id) || {}).nombre)}</span><span class="tag p">pendiente ${esc(m.tipo)}</span></div></div>`);
+  h += `</div>`;
+
+  const ult = D.Sesiones.slice().sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))).slice(0, 6);
+  h += `<div class="card"><h2>\ud83d\udccb \u00daltimas actividades</h2>${ult.length ? ult.map(itemSesion).join('') : '<div class="vacio">A\u00fan no hay actividades.</div>'}</div>`;
+  return h;
+}
+
+ 
+function itemSesion(s) {
+  const b = s.bici_id ? bici(s.bici_id) : null;
+  const gym = s.deporte === 'gymfuera' || s.deporte === 'gymcasa';
+  const nEj = gym ? new Set(D.Series.filter(x => x.sesion_id === s.id).map(x => x.ejercicio)).size : 0;
+  const det = [s.km !== '' ? fnum(s.km) + ' km' : '', s.desnivel !== '' ? '+' + fnum(s.desnivel) + ' m' : '', hm(s.duracion_min), gym && nEj ? nEj + ' ejercicios' : ''].filter(Boolean).join(' \u00b7 ');
+  const foto = gym ? (s.mini ? fotoMini('Sesiones', s, '📷') : '') : fotoMini('Sesiones', s, s.deporte === 'caminar' ? '🚶' : '📷');
+  return `<div class="item" onclick="abrirSesion('${s.id}')"><div class="grow"><div class="tit">${esc(s.titulo || DEP[s.deporte])}</div>
+    <span class="tag">${ff(s.fecha)}</span><span class="tag">${DEP[s.deporte] || ''}</span>${b ? `<span class="tag">${esc(b.nombre)}</span>` : ''}${det ? `<span class="tag">${det}</span>` : ''}${s.sensaciones ? `<span class="tag">${estrellas(s.sensaciones)}</span>` : ''}
+    ${s.companeros ? `<div class="mut" style="margin-top:3px">\ud83d\udc65 ${esc(s.companeros)}</div>` : ''}</div>
+    <div class="row" style="flex-direction:column;align-items:flex-end;gap:4px">${botonesTrack(s, s.titulo)}</div>${foto ? `<div class="rfoto med">${foto}</div>` : ''}</div>`;
+}
+
+ 
+let FRUTA = 'todas', BRUTA = '', TRUTA = 'todas', FETQ = new Set(), ZRUTA = '';
+const ICR = { mtb: '\ud83d\udeb5', caminar: '\ud83d\udeb6', ambas: '\ud83d\udeb5\ud83d\udeb6' };
+const ESTR = { pendiente: '\ud83c\udfaf Quiero hacerla', programada: '\ud83d\udcc5 Programada', hecha: '\u2705 Hecha' };
+const DSEM = ['dom', 'lun', 'mar', 'mi\u00e9', 'jue', 'vie', 's\u00e1b'];
+const diaSem = f => f ? DSEM[new Date(f + 'T00:00:00').getDay()] + ' ' + ff(f) : '';
+const cuandoProg = f => { if (!f) return 'sin fecha'; const d = diasEntre(D.hoy, f); return d === 0 ? 'hoy' : d === 1 ? 'ma\u00f1ana' : d > 1 ? 'en ' + d + ' d\u00edas' : 'hace ' + (-d) + (d === -1 ? ' d\u00eda' : ' d\u00edas'); };
+function tagProg(r) {
+  const d = r.fecha_prog ? diasEntre(D.hoy, r.fecha_prog) : null;
+  const cls = d === null ? 'p' : d < 0 ? 'v' : d <= 2 ? 'o' : 'p';
+  return `<span class="tag ${cls}">\ud83d\udcc5 ${r.fecha_prog ? esc(diaSem(r.fecha_prog)) + ' \u00b7 ' + cuandoProg(r.fecha_prog) : 'Programada sin fecha'}${d !== null && d < 0 ? ' \u00b7 \u00bfla hiciste?' : ''}</span>`;
+}
+/* 📆 Fechas de cada ruta: las de las salidas apuntadas + la que pongas a mano */
+let PRUTA = '';
+const PERIODOS = [['', '\ud83d\udcc6 Cualquier fecha'], ['30', '\u00daltimo mes'], ['91', '\u00daltimo trimestre'], ['182', '\u00daltimo semestre'], ['365', '\u00daltimo a\u00f1o']];
+function fechasRuta(r) {
+  const f = D.Sesiones.filter(s => s.ruta_id === r.id && s.fecha).map(s => String(s.fecha));
+  if (r.fecha_hecha) f.push(String(r.fecha_hecha));
+  /* Hecha sin salida apuntada ni fecha puesta: vale la fecha a la que estaba programada */
+  if (!f.length && r.estado === 'hecha' && r.fecha_prog && String(r.fecha_prog) <= D.hoy) f.push(String(r.fecha_prog));
+  return [...new Set(f)].sort().reverse();
+}
+/* Quién ha ido: los marcados en la ruta + los de las salidas apuntadas con ella */
+function genteRuta(r) {
+  const s = new Set();
+  const add = t => String(t || '').split(',').map(x => x.trim()).filter(Boolean).forEach(n => s.add(n));
+  add(r.companeros_prog); D.Sesiones.filter(x => x.ruta_id === r.id).forEach(x => add(x.companeros));
+  return [...s];
+}
+function listaFechas(f) { return f.slice(0, 6).map(ff).join(' \u00b7 ') + (f.length > 6 ? ' \u00b7 +' + (f.length - 6) + ' m\u00e1s' : ''); }
+const CATR = { normal: '\ud83d\udd39 Normal', extraordinaria: '\ud83c\udf1f Extraordinaria', favorita: '\u2764\ufe0f Favorita' };
+/* Tipo de ruta: normal o extraordinaria, y aparte puede ser favorita (las antiguas marcadas «favorita» cuentan como normal + favorita) */
+const catBase = r => r.categoria === 'extraordinaria' ? 'extraordinaria' : 'normal';
+const esFav = r => r.favorita === 'si' || r.categoria === 'favorita';
+function tagsTipo(r) { return `<span class="tag ${catBase(r) === 'extraordinaria' ? 'p' : ''}">${CATR[catBase(r)]}</span>${esFav(r) ? '<span class="tag v">\u2764\ufe0f Favorita</span>' : ''}`; }
+function vRutas() {
+  const veces = id => D.Sesiones.filter(s => s.ruta_id === id);
+  const filtros = [['todas', 'Todas'], ['pendiente', '\ud83c\udfaf Quiero hacer'], ['programada', '\ud83d\udcc5 Programadas'], ['hecha', '\u2705 Hechas'], ['normal', '\ud83d\udd39 Normales'], ['extraordinaria', '\ud83c\udf1f Extraordinarias'], ['favorita', '\u2764\ufe0f Favoritas'], ['comida', '\ud83c\udf7d\ufe0f Con comida']];
+  let rs = D.Rutas.slice();
+  if (FRUTA === 'pendiente' || FRUTA === 'hecha' || FRUTA === 'programada') rs = rs.filter(r => (r.estado || 'pendiente') === FRUTA);
+  else if (FRUTA === 'comida') rs = rs.filter(r => String(r.restaurante || '').trim());
+  else if (FRUTA === 'favorita') rs = rs.filter(esFav);
+  else if (FRUTA !== 'todas') rs = rs.filter(r => catBase(r) === FRUTA);
+  if (TRUTA !== 'todas') rs = rs.filter(r => (r.deporte || 'mtb') === TRUTA || r.deporte === 'ambas');
+  if (FETQ.size) rs = rs.filter(r => { const e = etqDe(r); return [...FETQ].every(t => e.indexOf(t) >= 0); });
+  if (ZRUTA) rs = rs.filter(r => String(r.zona || '').trim() === ZRUTA);
+  if (PRUTA) { const desde = addDias(D.hoy, -Number(PRUTA)); rs = rs.filter(r => fechasRuta(r).concat(r.fecha_prog ? [String(r.fecha_prog)] : []).some(f => f >= desde && f <= D.hoy)); }
+  const q = BRUTA.trim().toLowerCase();
+  if (q) rs = rs.filter(r => [r.nombre, r.zona, r.origen, r.notas, r.etiquetas, r.restaurante, r.rest_notas, genteRuta(r).join(' ')].join(' ').toLowerCase().indexOf(q) >= 0);
+  rs.sort((a, b) => {
+    const pa = a.estado === 'programada', pb = b.estado === 'programada';
+    if (pa !== pb) return pa ? -1 : 1;
+    if (pa) return String(a.fecha_prog || '9999').localeCompare(String(b.fecha_prog || '9999'));
+    return String(fechasRuta(b)[0] || b.fecha_alta || '').localeCompare(String(fechasRuta(a)[0] || a.fecha_alta || ''));
+  });
+  let h = `<div class="row sp" style="margin-bottom:8px"><b>\ud83d\uddfa\ufe0f Rutas</b><button class="btn sm" onclick="formRuta()">+ Ruta</button></div>
+    <input placeholder="\ud83d\udd0d Buscar por nombre, zona, compa\u00f1eros, restaurante\u2026" value="${esc(BRUTA)}" oninput="BRUTA=this.value;clearTimeout(window._br);window._br=setTimeout(()=>{render();const i=document.querySelector('#main input');i.focus();i.setSelectionRange(i.value.length,i.value.length)},300)" style="margin-bottom:8px">
+    <div class="tabs">${[['todas', 'Todas'], ['mtb', '\ud83d\udeb5 MTB'], ['caminar', '\ud83d\udeb6 Caminar']].map(f => `<button class="chip ${TRUTA === f[0] ? 'on' : ''}" onclick="TRUTA='${f[0]}';render()">${f[1]}</button>`).join('')}</div>
+    <div class="tabs">${filtros.map(f => `<button class="chip ${FRUTA === f[0] ? 'on' : ''}" onclick="FRUTA='${f[0]}';render()">${f[1]}</button>`).join('')}</div>
+    <div class="tabs">${PERIODOS.map(p => `<button class="chip ${PRUTA === p[0] ? 'on' : ''}" onclick="PRUTA='${p[0]}';render()">${p[1]}</button>`).join('')}</div>` + filtrosEtq(rs.length);
+  if (!rs.length) h += `<div class="card vacio">${D.Rutas.length ? 'Ninguna ruta con ese filtro.' : 'Guarda aqu\u00ed las rutas que te pasan, las que quieres hacer y las salidas especiales.'}</div>`;
+  rs.forEach(r => {
+    const fr = fechasRuta(r);
+    h += `<div class="card rcard"><div class="grow"><h2><span style="cursor:pointer" onclick="formRuta('${r.id}')">${ICR[r.deporte] || '\ud83d\udeb5'} ${esc(r.nombre)}</span><button class="btn sm sec" onclick="formRuta('${r.id}')">\u270f\ufe0f</button></h2>
+      ${r.estado === 'programada' ? tagProg(r) : r.estado === 'hecha' ? `<span class="tag o">\u2705 Hecha \u00b7 ${fr.length ? ff(fr[0]) : '<a href="#" onclick="event.preventDefault();formRuta(\'' + r.id + '\')">poner fecha</a>'}</span>` : `<span class="tag p">${ESTR[r.estado || 'pendiente']}</span>`}${tagsTipo(r)}
+      ${r.zona ? `<span class="tag">\ud83d\udccd ${esc(r.zona)}</span>` : ''}${r.km !== '' ? `<span class="tag">${fnum(r.km)} km</span>` : ''}${r.desnivel !== '' ? `<span class="tag">+${fnum(r.desnivel)} m</span>` : ''}${r.dificultad ? `<span class="tag">${esc(r.dificultad)}</span>` : ''}
+      ${etqDe(r).map(t => `<span class="tag etq ${FETQ.has(t) ? 'on' : ''}" data-t="${esc(t)}" onclick="event.stopPropagation();etqFiltro(this.dataset.t)">\ud83c\udff7\ufe0f ${esc(t)}</span>`).join('')}
+      ${r.estado === 'programada' && (r.quedada || r.companeros_prog) ? `<div class="mut" style="margin-top:4px">${r.quedada ? '\ud83d\udccd ' + esc(r.quedada) : ''}${r.quedada && r.companeros_prog ? ' \u00b7 ' : ''}${r.companeros_prog ? '\ud83d\udc65 ' + esc(r.companeros_prog) : ''}</div>` : ''}
+      ${r.estado !== 'programada' && genteRuta(r).length ? `<div class="mut" style="margin-top:4px">\ud83d\udc65 ${esc(genteRuta(r).join(', '))}</div>` : ''}
+      ${r.restaurante ? bloqueRest(r) : ''}
+      ${r.origen ? `<div class="mut" style="margin-top:4px">Me la pas\u00f3: ${esc(r.origen)}</div>` : ''}
+      ${fr.length ? `<div class="mut" style="margin-top:4px">\ud83d\udcc6 ${fr.length === 1 ? 'Hecha el ' + ff(fr[0]) : 'Hecha ' + fr.length + ' veces: ' + listaFechas(fr)}</div>` : ''}
+      ${r.notas ? `<p class="mut" style="margin:6px 0 0">${esc(r.notas)}</p>` : ''}
+      <div class="row" style="margin-top:8px">${botonesTrack(r, r.nombre)}${r.estado !== 'programada' ? `<button class="btn sm sec" onclick="formRuta('${r.id}',true)">\ud83d\udcc5 Programar</button>` : ''}<button class="btn sm ${r.estado === 'programada' && r.fecha_prog && r.fecha_prog > D.hoy ? 'sec' : 'ac'}" onclick="hacerRuta('${r.id}')">${veces(r.id).length ? '\u270f\ufe0f Mi salida / apuntar otra' : '\u2714 La he hecho / apuntar'}</button></div></div><div class="rfoto">${fotoMini('Rutas', r, '\ud83d\udcf7')}</div></div>`;
+  });
+  return h;
+}
+function formRuta(id, prog) {
+  const r = id ? D.Rutas.find(x => x.id === id) : null;
+  const val = Object.assign({ fecha_alta: D.hoy }, r || {}, prog ? { estado: 'programada' } : {});
+  if (r) { val.categoria = catBase(r); val.favorita = esFav(r) ? 'si' : 'no'; }
+  formulario(prog ? '\ud83d\udcc5 Programar: ' + (r ? r.nombre : 'ruta') : r ? 'Editar ruta' : 'Nueva ruta', [
+    { k: 'nombre', l: 'Nombre', req: true, full: true },
+    { k: 'deporte', l: 'Para', t: 'select', o: [['mtb', '\ud83d\udeb5 MTB'], ['caminar', '\ud83d\udeb6 Caminar'], ['ambas', '\ud83d\udeb5\ud83d\udeb6 Las dos']] },
+    { k: 'estado', l: 'Estado', t: 'select', o: [['pendiente', '\ud83c\udfaf Quiero hacerla'], ['programada', '\ud83d\udcc5 Programada'], ['hecha', '\u2705 Hecha']] },
+    { k: 'fecha_prog', l: '\ud83d\udcc5 Fecha prevista (si est\u00e1 programada)', t: 'date' },
+    { k: 'fecha_hecha', l: '\u2705 Fecha en que la hiciste (si no la apuntaste como salida)', t: 'date' },
+    { k: 'quedada', l: 'Quedada (hora y sitio)', ph: '8:30 en la gasolinera\u2026' },
+    { k: 'companeros_prog', l: '\ud83d\udc65 Con qui\u00e9n (va o fue)', t: 'chips', full: true },
+    { k: 'categoria', l: 'Tipo de ruta', t: 'select', o: [['normal', '\ud83d\udd39 Normal'], ['extraordinaria', '\ud83c\udf1f Extraordinaria']] },
+    { k: 'favorita', l: '\u2764\ufe0f \u00bfFavorita?', t: 'select', o: [['no', 'No'], ['si', '\u2764\ufe0f S\u00ed, favorita']] },
+    { k: 'etiquetas', l: '\ud83c\udff7\ufe0f Etiquetas (marca todas las que encajen)', t: 'etq', full: true },
+    { k: 'dificultad', l: 'Dificultad', t: 'select', o: [['', '\u2014'], ['F\u00e1cil', 'F\u00e1cil'], ['Media', 'Media'], ['Dif\u00edcil', 'Dif\u00edcil'], ['Muy dif\u00edcil', 'Muy dif\u00edcil']] },
+    { k: 'zona', l: 'Zona', ph: 'Sierra de la Muela, Espu\u00f1a\u2026' }, { k: 'origen', l: '\u00bfQui\u00e9n te la pas\u00f3?', list: personasOrdenadas() },
+    { k: 'km', l: 'Km', t: 'number' }, { k: 'desnivel', l: 'Desnivel + (m)', t: 'number' },
+    { k: 'track', l: '\ud83d\udccd Track', t: 'file', full: true },
+    { k: 'enlace', l: '\ud83d\udd17 Enlaces (Komoot, Strava, Wikiloc\u2026: uno por l\u00ednea)', t: 'enlaces', full: true },
+    { k: 'foto', l: '\ud83d\udcf7 Foto de la ruta', t: 'foto', full: true },
+    { k: 'restaurante', l: '\ud83c\udf7d\ufe0f Restaurante donde comemos', full: true, ph: 'Vac\u00edo si no se come', list: restaurantes() },
+    { k: 'rest_tel', l: '\ud83d\udcde Tel\u00e9fono para reservar' }, { k: 'rest_enlace', l: '\ud83d\udccd Enlace (Maps, web\u2026)' },
+    { k: 'rest_notas', l: '\ud83c\udf7d\ufe0f Notas de la comida (qu\u00e9 pedir, precio, reserva\u2026)', t: 'textarea' },
+    { k: 'notas', l: 'Notas', t: 'textarea' }
+  ], val, o => {
+    if (!r) o.fecha_alta = D.hoy;
+    if (o.estado === 'programada' && !o.fecha_prog) toast('Programada sin fecha: puedes ponerla luego');
+    guardar('Rutas', o, o.estado === 'programada' ? 'Programada \ud83d\udcc5' : null);
+  }, r ? () => borrar('Rutas', r.id) : null);
+}
+/* 🍽️ Restaurante de la ruta */
+function restaurantes() { return [...new Set(D.Rutas.map(r => String(r.restaurante || '').trim()).filter(Boolean))].sort(); }
+function bloqueRest(r) {
+  const mapa = r.rest_enlace ? (/^https?:/i.test(r.rest_enlace) ? r.rest_enlace : 'https:\/\/' + r.rest_enlace)
+    : 'https:\/\/www.google.com/maps/search/?api=1&query=' + encodeURIComponent(r.restaurante + (r.zona ? ' ' + r.zona : ''));
+  return `<div style="margin-top:8px;padding:8px 10px;background:#fff7ed;border-radius:12px"><div class="row sp"><b>🍽️ ${esc(r.restaurante)}</b><span class="row">
+    ${r.rest_tel ? `<a class="btn sm sec" onclick="event.stopPropagation()" href="tel:${esc(String(r.rest_tel).replace(/\s/g, ''))}">📞</a>` : ''}
+    <a class="btn sm sec" target="_blank" onclick="event.stopPropagation()" href="${esc(mapa)}">📍</a></span></div>
+    ${r.rest_notas ? `<div class="mut" style="margin-top:3px">${esc(r.rest_notas)}</div>` : ''}</div>`;
+}
+function hacerRuta(id, dep, nueva) {
+  const r = D.Rutas.find(x => x.id === id);
+  /* Si la ruta ya tiene salidas apuntadas, se edita la que toca en vez de crear otra */
+  const ses = D.Sesiones.filter(s => s.ruta_id === r.id).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+  if (!nueva && ses.length) {
+    const fe = r.estado === 'programada' && r.fecha_prog && r.fecha_prog <= D.hoy ? String(r.fecha_prog) : D.hoy;
+    const misma = ses.find(s => String(s.fecha) === fe) || (ses.length === 1 && r.estado !== 'programada' ? ses[0] : null);
+    if (misma) { abrirSesion(misma.id); return; }
+    $('#modal').innerHTML = `<div class="ov" onclick="if(event.target===this)cerrar()"><div class="modal"><h2 style="margin:0 0 6px">${esc(r.nombre)}</h2>
+      <div class="mut" style="margin-bottom:12px">Ya tienes ${ses.length === 1 ? 'una salida apuntada' : ses.length + ' salidas apuntadas'} con esta ruta. \u00bfQuieres a\u00f1adir cosas a una de ellas o es una salida nueva?</div>
+      ${ses.map(s => `<button class="btn" style="width:100%;margin-bottom:6px;justify-content:space-between;display:flex" onclick="cerrar();abrirSesion('${s.id}')"><span>\u270f\ufe0f Salida del ${ff(s.fecha)}</span><span class="mut">${s.companeros ? esc(String(s.companeros).split(',').length + ' pers.') : ''}</span></button>`).join('')}
+      <button class="btn ac" style="width:100%;margin-top:6px" onclick="cerrar();hacerRuta('${id}','${dep || ''}',true)">\u2795 Apuntar una salida nueva</button>
+      <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn sec" onclick="cerrar()">Cancelar</button></div></div></div>`;
+    return;
+  }
+  if (r.deporte === 'ambas' && !dep) {
+    $('#modal').innerHTML = `<div class="ov" onclick="if(event.target===this)cerrar()"><div class="modal"><h2 style="margin:0 0 12px">\u00bfC\u00f3mo la has hecho?</h2>
+      <div class="row"><button class="btn big ac" style="flex:1" onclick="hacerRuta('${id}','mtb',${nueva ? 'true' : 'false'})">\ud83d\udeb5 En bici</button><button class="btn big" style="flex:1" onclick="hacerRuta('${id}','caminar',${nueva ? 'true' : 'false'})">\ud83d\udeb6 Caminando</button></div></div></div>`;
+    return;
+  }
+  const ini = { ruta_id: r.id, titulo: r.nombre, km: r.km, desnivel: r.desnivel, enlace: r.enlace };
+  if (r.estado === 'programada') {
+    if (r.companeros_prog) ini.companeros = r.companeros_prog;
+    if (r.fecha_prog && r.fecha_prog <= D.hoy) ini.fecha = r.fecha_prog;
+  }
+  formSesion(dep || r.deporte || 'mtb', null, null, ini);
+}
+
+/* ---------- Club ---------- */
+let FCLUB = 'todos';
+const TIPOS_CLUB = [['ropa', '\ud83d\udc55 Ropa'], ['loteria', '\ud83c\udf9f\ufe0f Loter\u00eda'], ['comida', '\ud83c\udf7d\ufe0f Comidas'], ['cuota', '\ud83d\udcb6 Cuotas'], ['evento', '\ud83d\udcc5 Eventos'], ['otros', '\ud83d\udccc Otros']];
+const tipoClub = k => (TIPOS_CLUB.find(t => t[0] === k) || ['', '\ud83d\udccc ' + k])[1];
+function vClub() {
+  const c = D.ClubInfo.find(x => x.id === 'club') || {};
+  let h = `<div class="card"><h2>\ud83d\udc65 ${esc(c.nombre || 'Mi club')} <button class="btn sm sec" onclick="formClub()">\u270f\ufe0f</button></h2>
+    ${!c.nombre ? '<div class="mut">Pulsa \u270f\ufe0f para poner el nombre y los datos del club.</div>' : ''}
+    <div class="row">${c.web ? `<a class="btn sm sec" target="_blank" href="${esc(/^https?:/.test(c.web) ? c.web : 'https:\/\/' + c.web)}">\ud83c\udf10 Web</a>` : ''}${c.contacto ? `<span class="tag">${esc(c.contacto)}</span>` : ''}${c.cuota !== '' && c.cuota != null ? `<span class="tag">Cuota ${fnum(c.cuota)} \u20ac</span>` : ''}</div>
+    ${c.notas ? `<p class="mut">${esc(c.notas)}</p>` : ''}</div>`;
+
+  const pend = D.ClubTemas.filter(t => t.pagado === 'no' && t.importe !== '');
+  const debo = pend.reduce((a, t) => a + n0(t.importe), 0);
+  const temas = D.ClubTemas.filter(t => FCLUB === 'todos' || t.tipo === FCLUB).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+  h += `<div class="card"><h2>\ud83d\udccb Temas del club <button class="btn sm" onclick="formTema()">+ Tema</button></h2>
+    ${debo ? `<div class="tag v" style="margin-bottom:6px">Pendiente de pagar: ${fnum(debo)} \u20ac</div>` : ''}
+    <div class="tabs"><button class="chip ${FCLUB === 'todos' ? 'on' : ''}" onclick="FCLUB='todos';render()">Todos</button>${TIPOS_CLUB.map(t => `<button class="chip ${FCLUB === t[0] ? 'on' : ''}" onclick="FCLUB='${t[0]}';render()">${t[1]}</button>`).join('')}</div>
+    ${temas.length ? temas.map(t => `<div class="item" onclick="formTema('${t.id}')"><div class="grow"><div class="tit">${esc(t.titulo)}</div>
+      <span class="tag">${tipoClub(t.tipo)}</span>${t.fecha ? `<span class="tag">${ff(t.fecha)}</span>` : ''}${t.talla ? `<span class="tag">Talla ${esc(t.talla)}</span>` : ''}${t.cantidad !== '' ? `<span class="tag">\u00d7 ${fnum(t.cantidad)}</span>` : ''}${t.importe !== '' ? `<span class="tag">${fnum(t.importe)} \u20ac</span>` : ''}
+      ${t.pagado === 'si' ? '<span class="tag o">pagado</span>' : t.pagado === 'no' ? '<span class="tag v">sin pagar</span>' : ''}${t.estado ? `<span class="tag ${t.estado === 'hecho' ? 'o' : 'p'}">${esc(t.estado)}</span>` : ''}
+      ${t.notas ? `<div class="mut">${esc(t.notas)}</div>` : ''}</div></div>`).join('') : '<div class="vacio">Nada por aqu\u00ed todav\u00eda.</div>'}</div>`;
+
+  const cuenta = {}, ultima = {};
+  D.Sesiones.forEach(s => String(s.companeros || '').split(',').map(x => x.trim()).filter(Boolean).forEach(n => { cuenta[n] = (cuenta[n] || 0) + 1; if (!ultima[n] || s.fecha > ultima[n]) ultima[n] = s.fecha; }));
+  const ps = D.Personas.slice().sort((a, b) => (cuenta[b.nombre] || 0) - (cuenta[a.nombre] || 0) || String(a.nombre).localeCompare(String(b.nombre)));
+  h += `<div class="card"><h2>\ud83d\udeb4 Compa\u00f1eros de salida <button class="btn sm" onclick="formPersona()">+ Persona</button></h2>
+    ${ps.length ? ps.map(p => `<div class="item" onclick="formPersona('${p.id}')"><div class="grow"><div class="tit">${esc(p.nombre)}${p.apodo ? ` <span class="mut">(${esc(p.apodo)})</span>` : ''}</div>
+      ${p.del_club === 'si' ? '<span class="tag">del club</span>' : '<span class="tag">amigo</span>'}${p.activo === 'no' ? '<span class="tag">no aparece en el selector</span>' : ''}
+      <span class="tag">${cuenta[p.nombre] || 0} salidas juntos</span>${ultima[p.nombre] ? `<span class="tag">\u00faltima ${ff(ultima[p.nombre])}</span>` : ''}</div>
+      ${p.telefono ? `<a class="btn sm sec" onclick="event.stopPropagation()" href="tel:${esc(String(p.telefono).replace(/\s/g, ''))}">\ud83d\udcde</a>` : ''}</div>`).join('') : '<div class="vacio">A\u00f1ade a la gente con la que sales y te aparecer\u00e1n para marcarlos r\u00e1pido en cada salida.</div>'}</div>`;
+  return h;
+}
+function formClub() {
+  const c = D.ClubInfo.find(x => x.id === 'club') || { id: 'club' };
+  formulario('Datos del club', [
+    { k: 'nombre', l: 'Nombre del club', req: true, full: true }, { k: 'web', l: 'Web / Instagram' }, { k: 'contacto', l: 'Contacto' },
+    { k: 'cuota', l: 'Cuota (\u20ac)', t: 'number' }, { k: 'notas', l: 'Notas', t: 'textarea' }
+  ], Object.assign({ id: 'club' }, c), o => guardar('ClubInfo', o));
+}
+function formTema(id) {
+  const t = id ? D.ClubTemas.find(x => x.id === id) : null;
+  formulario(t ? 'Editar tema del club' : 'Nuevo tema del club', [
+    { k: 'tipo', l: 'Tipo', t: 'select', o: TIPOS_CLUB, d: FCLUB !== 'todos' ? FCLUB : 'ropa' },
+    { k: 'fecha', l: 'Fecha', t: 'date', d: D.hoy },
+    { k: 'titulo', l: 'Qu\u00e9 es', req: true, full: true, ph: 'Maillot verano, d\u00e9cimos n\u00ba 12345, comida de Navidad\u2026' },
+    { k: 'talla', l: 'Talla' }, { k: 'cantidad', l: 'Cantidad / d\u00e9cimos', t: 'number' },
+    { k: 'importe', l: 'Importe total (\u20ac)', t: 'number' },
+    { k: 'pagado', l: '\u00bfPagado?', t: 'select', o: [['', '\u2014'], ['no', 'No'], ['si', 'S\u00ed']] },
+    { k: 'estado', l: 'Estado', t: 'select', o: [['', '\u2014'], ['pendiente', 'Pendiente'], ['pedido', 'Pedido'], ['apuntado', 'Apuntado'], ['hecho', 'Hecho / entregado']] },
+    { k: 'notas', l: 'Notas', t: 'textarea' }
+  ], t || {}, o => guardar('ClubTemas', o), t ? () => borrar('ClubTemas', t.id) : null);
+}
+function formPersona(id) {
+  const p = id ? D.Personas.find(x => x.id === id) : null;
+  formulario(p ? 'Editar persona' : 'Nueva persona', [
+    { k: 'nombre', l: 'Nombre (como sale en el selector)', req: true, full: true }, { k: 'apodo', l: 'Apodo' }, { k: 'telefono', l: 'Tel\u00e9fono' },
+    { k: 'del_club', l: '\u00bfDel club?', t: 'select', o: [['si', 'S\u00ed'], ['no', 'No, amigo']] },
+    { k: 'activo', l: 'En el selector', t: 'select', o: [['si', 'S\u00ed'], ['no', 'No (ya no sale)']] },
+    { k: 'notas', l: 'Notas', t: 'textarea' }
+  ], p || {}, async o => {
+    if (p && o.nombre !== p.nombre) {
+      const afect = D.Sesiones.filter(s => String(s.companeros || '').split(',').map(x => x.trim()).indexOf(p.nombre) >= 0)
+        .map(s => ({ id: s.id, companeros: String(s.companeros).split(',').map(x => x.trim()).map(x => x === p.nombre ? o.nombre : x).join(', ') }));
+      if (afect.length) await api('guardarLote', 'Sesiones', afect);
+    }
+    guardar('Personas', o);
+  }, p ? () => borrar('Personas', p.id) : null);
+}
+function abrirSesion(id) {
+  const s = D.Sesiones.find(x => x.id === id); if (!s) return;
+  if (s.deporte === 'gymfuera' || s.deporte === 'gymcasa') { vista = s.deporte; editarGym(id); }
+  else formSesion(s.deporte, s);
+}
+function formSesion(dep, s, alGuardar, inicial) {
+  const rutas = D.Rutas.filter(r => !r.deporte || r.deporte === dep || r.deporte === 'ambas').sort((a, b) => String(a.nombre).localeCompare(String(b.nombre)));
+  const campos = [{ k: 'fecha', l: 'Fecha', t: 'date', d: D.hoy }];
+  if (dep === 'mtb') campos.push({ k: 'bici_id', l: 'Bici', t: 'select', o: optsBicis(), d: SAL.bici || (D.Bicis[0] || {}).id });
+  else campos.push({ k: 'ruta_id', l: 'Ruta guardada', t: 'select', o: [['', '\u2014']].concat(rutas.map(r => [r.id, r.nombre])), onch: 'rutaElegida(this.value)' });
+  if (dep === 'mtb') campos.push({ k: 'ruta_id', l: 'Ruta guardada', t: 'select', o: [['', '\u2014']].concat(rutas.map(r => [r.id, r.nombre])), onch: 'rutaElegida(this.value)', full: true });
+  campos.push({ k: 'titulo', l: 'Ruta / lugar', full: true },
+    { k: 'companeros', l: '\ud83d\udc65 Con qui\u00e9n', t: 'chips', full: true },
+    { k: 'km', l: 'Km', t: 'number' }, { k: 'desnivel', l: 'Desnivel + (m)', t: 'number' },
+    { k: 'duracion_min', l: 'Duraci\u00f3n (min)', t: 'number' },
+    { k: 'sensaciones', l: 'Sensaciones', t: 'select', o: [['', '\u2014'], [1, '\u2b50'], [2, '\u2b50\u2b50'], [3, '\u2b50\u2b50\u2b50'], [4, '\u2b50\u2b50\u2b50\u2b50'], [5, '\u2b50\u2b50\u2b50\u2b50\u2b50']] },
+    { k: 'track', l: '\ud83d\udccd Track de la ruta', t: 'file', full: true },
+    { k: 'enlace', l: '\ud83d\udd17 Enlaces (Strava, Komoot, Wikiloc\u2026)', t: 'enlaces', full: true },
+    { k: 'foto', l: '\ud83d\udcf7 Foto de la salida', t: 'foto', full: true },
+    { k: 'notas', l: 'Notas', t: 'textarea' });
+  formulario(s ? 'Editar ' + DEP[dep] : 'Nueva actividad ' + DEP[dep], campos, s || inicial || {},
+    async o => {
+      o.deporte = dep;
+      await api('guardar', 'Sesiones', o);
+      const r = o.ruta_id ? D.Rutas.find(x => x.id === o.ruta_id) : null;
+      if (r && r.estado !== 'hecha') await api('guardar', 'Rutas', { id: r.id, estado: 'hecha' });
+      toast('Guardado \u2705'); await recargar();
+      if (alGuardar) alGuardar();
+    },
+    s ? () => api('borrarSesion', s.id).then(() => { toast('Borrado'); recargar(); }) : null);
+}
+function rutaElegida(id) {
+  const r = D.Rutas.find(x => x.id === id); if (!r) return;
+  const set = (k, v) => { const e = $('#f_' + k); if (e && !e.value && v !== '' && v != null) e.value = k === 'km' ? fnum(v) : v; };
+  set('titulo', r.nombre); set('km', r.km); set('desnivel', r.desnivel);
+  if (FORM && FORM.enlK && !FORM.enl.some(x => String(x).trim()) && r.enlace) { FORM.enl = enlacesDe(r.enlace).map(e => e.u); pintarEnl(); }
+  if (r.track_id && !FORM.file && $('#finfo')) $('#finfo').innerHTML = 'La ruta guardada ya tiene track. Sube otro solo si quieres guardar el tuyo de hoy.';
+}
+
+/* GPX: distancia, desnivel y dibujo */
+function analizarGPX(txt) {
+  const x = new DOMParser().parseFromString(txt, 'application/xml');
+  let ns = [...x.getElementsByTagName('trkpt')];
+  if (!ns.length) ns = [...x.getElementsByTagName('rtept')];
+  const pts = ns.map(n => {
+    const e = n.getElementsByTagName('ele')[0], t = n.getElementsByTagName('time')[0];
+    return { la: +n.getAttribute('lat'), lo: +n.getAttribute('lon'), el: e ? +e.textContent : null, t: t ? Date.parse(t.textContent) : null };
+  }).filter(p => !isNaN(p.la) && !isNaN(p.lo));
+  const R = 6371, rad = d => d * Math.PI / 180;
+  let km = 0; const dist = [0];
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    const h = Math.sin(rad(b.la - a.la) / 2) ** 2 + Math.cos(rad(a.la)) * Math.cos(rad(b.la)) * Math.sin(rad(b.lo - a.lo) / 2) ** 2;
+    km += 2 * R * Math.asin(Math.min(1, Math.sqrt(h))); dist.push(km);
+  }
+  const el = pts.map(p => p.el);
+  const suav = el.map((v, i) => { const w = el.slice(Math.max(0, i - 2), i + 3).filter(z => z != null); return w.length ? w.reduce((a, b) => a + b, 0) / w.length : null; });
+  let desn = 0, ref = null;
+  suav.forEach(v => { if (v == null) return; if (ref == null) ref = v; else if (v - ref > 2) { desn += v - ref; ref = v; } else if (v < ref) ref = v; });
+  const ts = pts.filter(p => p.t);
+  const min = ts.length > 1 ? Math.round((ts[ts.length - 1].t - ts[0].t) / 60000) : '';
+  const nm = x.getElementsByTagName('name')[0];
+  return { pts, dist, el: suav, km, desn, min, nombre: nm ? nm.textContent.trim() : '' };
+}
+function dibujoTrack(t) {
+  const W = 320, H = 220, la = t.pts.map(p => p.la), lo = t.pts.map(p => p.lo);
+  const k = Math.cos((Math.min(...la) + Math.max(...la)) / 2 * Math.PI / 180);
+  const x0 = Math.min(...lo) * k, x1 = Math.max(...lo) * k, y0 = Math.min(...la), y1 = Math.max(...la);
+  const s = Math.min((W - 20) / ((x1 - x0) || 1e-9), (H - 20) / ((y1 - y0) || 1e-9));
+  const ox = (W - (x1 - x0) * s) / 2, oy = (H - (y1 - y0) * s) / 2;
+  const paso = Math.max(1, Math.floor(t.pts.length / 1500));
+  const P = t.pts.filter((_, i) => i % paso === 0).map(p => [ox + (p.lo * k - x0) * s, H - (oy + (p.la - y0) * s)]);
+  const f = p => p[0].toFixed(1) + ',' + p[1].toFixed(1);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;background:#f7f7f4;border-radius:12px"><polyline points="${P.map(f).join(' ')}" fill="none" stroke="#10b981" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${P[0][0]}" cy="${P[0][1]}" r="5" fill="#1c1c1e"/><circle cx="${P[P.length - 1][0]}" cy="${P[P.length - 1][1]}" r="5" fill="#ef4444"/></svg>`;
+  const E = t.el.map((v, i) => [t.dist[i], v]).filter(z => z[1] != null && true).filter((_, i) => i % paso === 0);
+  if (E.length > 1) {
+    const PH = 90, e0 = Math.min(...E.map(z => z[1])), e1 = Math.max(...E.map(z => z[1])), dk = t.km || 1;
+    const pp = E.map(z => [(z[0] / dk) * W, PH - 6 - ((z[1] - e0) / ((e1 - e0) || 1)) * (PH - 14)]);
+    svg += `<svg viewBox="0 0 ${W} ${PH}" style="width:100%;margin-top:8px;background:#f7f7f4;border-radius:12px"><polygon points="0,${PH} ${pp.map(f).join(' ')} ${W},${PH}" fill="#d1fae5"/><polyline points="${pp.map(f).join(' ')}" fill="none" stroke="#059669" stroke-width="2"/><text x="6" y="14" font-size="11" fill="#6b6b70">${Math.round(e1)} m</text><text x="6" y="${PH - 6}" font-size="11" fill="#6b6b70">${Math.round(e0)} m</text></svg>`;
+  }
+  return svg;
+}
+async function verTrack(id, url, titulo) {
+  $('#modal').innerHTML = `<div class="ov" onclick="if(event.target===this)cerrar()"><div class="modal"><h2 style="margin:0 0 8px">\ud83d\udccd ${esc(titulo || 'Recorrido')}</h2><p class="mut">Cargando el track\u2026</p></div></div>`;
+  let cuerpo;
+  try {
+    const txt = await api('leerTrack', id);
+    const t = analizarGPX(txt);
+    cuerpo = t.pts.length > 1 ? `${dibujoTrack(t)}<p class="mut">${fnum(Math.round(t.km * 10) / 10)} km \u00b7 +${Math.round(t.desn)} m${t.min ? ' \u00b7 ' + hm(t.min) : ''} \u00b7 \u26ab salida \u00b7 \ud83d\udd34 llegada</p>`
+      : `<p class="mut">Este archivo no es GPX y no lo puedo dibujar, pero est\u00e1 guardado.</p>`;
+  } catch (e) { cuerpo = `<p class="mut">No he podido leer el track.</p>`; }
+  $('#modal').innerHTML = `<div class="ov" onclick="if(event.target===this)cerrar()"><div class="modal"><h2 style="margin:0 0 8px">\ud83d\udccd ${esc(titulo || 'Recorrido')}</h2>${cuerpo}
+    <div class="row sp" style="margin-top:12px"><a class="btn sm sec" target="_blank" href="${esc(url)}">Abrir el track \u2197</a><button class="btn sm" onclick="cerrar()">Cerrar</button></div></div></div>`;
+}
+function botonesTrack(o, titulo) {
+  return `${o.track_id ? `<button class="btn sm sec" onclick="event.stopPropagation();verTrack('${o.track_id}', this.dataset.u, this.dataset.t)" data-u="${esc(o.track_url)}" data-t="${esc(titulo)}">\ud83d\udccd Recorrido</button>` : ''}` +
+    enlacesDe(o.enlace).map(e => `<a class="btn sm sec" target="_blank" onclick="event.stopPropagation()" href="${esc(e.u)}">${e.ic} ${esc(e.n)}</a>`).join('');
+}
+function statsDep(dep) {
+  const ss = D.Sesiones.filter(s => s.deporte === dep);
+  const per = p => ss.filter(s => String(s.fecha).startsWith(p));
+  const sum = (arr, k) => arr.reduce((a, s) => a + n0(s[k]), 0);
+  const m = per(D.hoy.slice(0, 7)), y = per(D.hoy.slice(0, 4));
+  const gym = dep.startsWith('gym');
+  return `<div class="stats">
+    <div class="stat"><b>${m.length}</b><span>este mes</span></div>
+    ${gym ? `<div class="stat"><b>${hm(sum(m, 'duracion_min')) || 0}</b><span>tiempo mes</span></div>` : `<div class="stat"><b>${fnum(sum(m, 'km')) || 0}</b><span>km mes</span></div>`}
+    <div class="stat"><b>${y.length}</b><span>este a\u00f1o</span></div>
+    ${gym ? `<div class="stat"><b>${hm(sum(y, 'duracion_min')) || 0}</b><span>tiempo a\u00f1o</span></div>` : `<div class="stat"><b>${fnum(sum(y, 'km')) || 0}</b><span>km a\u00f1o</span></div><div class="stat"><b>${fnum(sum(y, 'desnivel')) || 0}</b><span>m + a\u00f1o</span></div>`}
+  </div>`;
+}
+function vDeporte(dep) {
+  const ss = D.Sesiones.filter(s => s.deporte === dep).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+  let h = '';
+  if (dep === 'mtb') h += `<button class="btn big ac" onclick="nuevaSalida()">\ud83d\udeb5 Nueva salida (checklist)</button>`;
+  h += statsDep(dep);
+  h += `<div class="card"><h2>${DEP[dep]} \u2014 historial <button class="btn sm" onclick="formSesion('${dep}')">+ Apuntar</button></h2>${ss.length ? ss.map(itemSesion).join('') : '<div class="vacio">Sin actividades todav\u00eda.</div>'}</div>`;
+  return h;
+}
+
+/* ---------- Gym ---------- */
+function parseEj(t) { try { const a = JSON.parse(t || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function resumenRutina(r) { return parseEj(r.ejercicios).map(e => `${esc(e.n)} ${e.s || ''}\u00d7${esc(e.r || '')}${e.p ? ' @' + fnum(e.p) + 'kg' : ''}`).join(' \u00b7 '); }
+function ultimaVez(nombre, excluir) {
+  if (!nombre) return null;
+  const n = nombre.trim().toLowerCase();
+  const filas = D.Series.filter(s => String(s.ejercicio).trim().toLowerCase() === n && s.sesion_id !== excluir);
+  if (!filas.length) return null;
+  const fechaDe = id => (D.Sesiones.find(s => s.id === id) || {}).fecha || '';
+  const sid = filas.map(f => f.sesion_id).sort((a, b) => String(fechaDe(b)).localeCompare(String(fechaDe(a))))[0];
+  const ser = filas.filter(f => f.sesion_id === sid).sort((a, b) => a.serie - b.serie);
+  return { txt: ser.map(s => `${esc(s.reps)}${s.peso !== '' ? '\u00d7' + fnum(s.peso) + 'kg' : ''}`).join(', ') + ' (' + ffc(fechaDe(sid)) + ')', peso: ser.length ? ser[ser.length - 1].peso : '' };
+}
+function vGym(dep) {
+  if (G && G.dep === dep) return vGymEditor();
+  const rut = D.Rutinas.filter(r => r.deporte === dep);
+  const ss = D.Sesiones.filter(s => s.deporte === dep).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+  let h = statsDep(dep);
+  h += `<div class="card"><h2>\ud83d\udcd2 Rutinas <span class="row"><button class="btn sm sec" onclick="empezarGym('${dep}','')">\u25b6 Entreno libre</button><button class="btn sm" onclick="editarRutina('','${dep}')">+ Rutina</button></span></h2>`;
+  h += rut.length ? rut.map(r => `<div class="item"><div class="grow" onclick="editarRutina('${r.id}','${dep}')"><div class="tit">${esc(r.nombre)}</div><div class="mut">${resumenRutina(r)}</div></div><button class="btn sm ac" onclick="empezarGym('${dep}','${r.id}')">\u25b6 Empezar</button></div>`).join('') : '<div class="vacio">Crea tu primera rutina.</div>';
+  h += `</div><div class="card"><h2>${DEP[dep]} \u2014 historial</h2>${ss.length ? ss.map(itemSesion).join('') : '<div class="vacio">Sin entrenos todav\u00eda.</div>'}</div>`;
+  return h;
+}
+function empezarGym(dep, rutinaId) {
+  const r = D.Rutinas.find(x => x.id === rutinaId);
+  const e = r ? parseEj(r.ejercicios).map(x => {
+    const u = ultimaVez(x.n);
+    const peso = x.p !== undefined && x.p !== '' ? x.p : (u ? u.peso : '');
+    return { n: x.n, s: Array.from({ length: n0(x.s) || 3 }, () => ({ r: x.r || '', p: peso })) };
+  }) : [];
+  G = { dep, sesion: { fecha: D.hoy, deporte: dep, titulo: r ? r.nombre : 'Entreno libre', rutina_id: r ? r.id : '', duracion_min: '', sensaciones: '', notas: '' }, e };
+  window.scrollTo(0, 0); render();
+}
+function editarGym(id) {
+  const s = D.Sesiones.find(x => x.id === id);
+  const filas = D.Series.filter(x => x.sesion_id === id).sort((a, b) => a.orden - b.orden || a.serie - b.serie);
+  const e = [];
+  filas.forEach(f => { let x = e.find(z => z.o === f.orden && z.n === f.ejercicio); if (!x) { x = { n: f.ejercicio, o: f.orden, s: [] }; e.push(x); } x.s.push({ r: f.reps, p: f.peso }); });
+  G = { dep: s.deporte, sesion: Object.assign({}, s), e };
+  window.scrollTo(0, 0); render();
+}
+function vGymEditor() {
+  const s = G.sesion;
+  let h = `<div class="card"><h2>${DEP[G.dep]} <button class="btn sm sec" onclick="G=null;render()">\u2715 Cerrar</button></h2>
+    <label class="f">Entreno</label><input value="${esc(s.titulo)}" oninput="G.sesion.titulo=this.value">
+    <div class="grid2"><div><label class="f">Fecha</label><input type="date" value="${esc(s.fecha)}" oninput="G.sesion.fecha=this.value"></div>
+    <div><label class="f">Duraci\u00f3n (min)</label><input inputmode="decimal" value="${esc(s.duracion_min)}" oninput="G.sesion.duracion_min=this.value"></div></div></div>`;
+  G.e.forEach((e, i) => {
+    const u = ultimaVez(e.n, s.id);
+    h += `<div class="ej"><div class="row"><input class="grow" list="dlEj" placeholder="Ejercicio" value="${esc(e.n)}" oninput="G.e[${i}].n=this.value" onchange="render()" style="flex:1"><button class="x" title="Quitar ejercicio" onclick="G.e.splice(${i},1);render()">\ud83d\uddd1</button></div>
+      ${u ? `<div class="mut" style="margin-top:4px">\u00daltima vez: ${u.txt}</div>` : ''}
+      <div class="ser mut"><span></span><span>Reps</span><span>Kg</span><span></span></div>
+      ${e.s.map((x, j) => `<div class="ser"><b>S${j + 1}</b><input inputmode="text" value="${esc(x.r)}" oninput="G.e[${i}].s[${j}].r=this.value"><input inputmode="decimal" value="${esc(fnum(x.p))}" oninput="G.e[${i}].s[${j}].p=this.value"><button class="x" onclick="G.e[${i}].s.splice(${j},1);render()">\u2715</button></div>`).join('')}
+      <button class="btn sm sec" style="margin-top:8px" onclick="masSerie(${i})">+ Serie</button></div>`;
+  });
+  h += `<button class="btn sec" style="width:100%;margin-bottom:12px" onclick="G.e.push({n:'',s:[{r:'',p:''}]});render()">+ A\u00f1adir ejercicio</button>
+    <div class="card"><label class="f">Sensaciones</label><select onchange="G.sesion.sensaciones=this.value">${[['', '\u2014'], [1, '\u2b50'], [2, '\u2b50\u2b50'], [3, '\u2b50\u2b50\u2b50'], [4, '\u2b50\u2b50\u2b50\u2b50'], [5, '\u2b50\u2b50\u2b50\u2b50\u2b50']].map(o => `<option value="${o[0]}"${String(o[0]) === String(s.sensaciones) ? ' selected' : ''}>${o[1]}</option>`).join('')}</select>
+    <label class="f">Notas</label><textarea rows="2" oninput="G.sesion.notas=this.value">${esc(s.notas)}</textarea></div>
+    <div class="row sp">${s.id ? `<button class="btn da sm" id="bdg" onclick="borrarGym()">\ud83d\uddd1 Borrar entreno</button>` : '<span></span>'}<button class="btn ac" onclick="guardarGym()">\ud83d\udcbe Guardar entreno</button></div>`;
+  return h;
+}
+function masSerie(i) { const s = G.e[i].s; const u = s[s.length - 1] || { r: '', p: '' }; s.push({ r: u.r, p: u.p }); render(); }
+async function guardarGym() {
+  const filas = [];
+  G.e.forEach((e, i) => { if (!String(e.n).trim()) return; e.s.forEach((x, j) => filas.push({ orden: i + 1, ejercicio: String(e.n).trim(), serie: j + 1, reps: x.r, peso: num(x.p) })); });
+  const s = Object.assign({}, G.sesion, { duracion_min: num(G.sesion.duracion_min) });
+  await api('guardarSesionGym', s, filas);
+  G = null; toast('Entreno guardado \ud83d\udcaa'); await recargar();
+}
+let confG = false;
+async function borrarGym() {
+  if (!confG) { confG = true; $('#bdg').textContent = '\u00bfSeguro? Toca otra vez'; setTimeout(() => confG = false, 3000); return; }
+  confG = false; await api('borrarSesion', G.sesion.id); G = null; toast('Borrado'); await recargar();
+}
+
+/* Rutinas */
+function editarRutina(id, dep) {
+  const r = D.Rutinas.find(x => x.id === id);
+  R = r ? { id: r.id, nombre: r.nombre, deporte: r.deporte, notas: r.notas, ej: parseEj(r.ejercicios) } : { nombre: '', deporte: dep, notas: '', ej: [{ n: '', s: 3, r: '10', p: '' }] };
+  R.conf = false; pintarRutina();
+}
+function pintarRutina() {
+  let h = `<div class="ov" onclick="if(event.target===this)cerrar()"><div class="modal"><h2 style="margin:0">${R.id ? 'Editar rutina' : 'Nueva rutina'}</h2>
+    <label class="f">Nombre</label><input value="${esc(R.nombre)}" oninput="R.nombre=this.value">
+    <div class="ser mut" style="grid-template-columns:1fr 50px 60px 60px 30px"><span>Ejercicio</span><span>Series</span><span>Reps</span><span>Kg</span><span></span></div>
+    ${R.ej.map((e, i) => `<div class="ser" style="grid-template-columns:1fr 50px 60px 60px 30px"><input list="dlEj" value="${esc(e.n)}" oninput="R.ej[${i}].n=this.value"><input inputmode="numeric" value="${esc(e.s)}" oninput="R.ej[${i}].s=this.value"><input value="${esc(e.r)}" oninput="R.ej[${i}].r=this.value"><input inputmode="decimal" value="${esc(fnum(e.p))}" oninput="R.ej[${i}].p=this.value"><button class="x" onclick="R.ej.splice(${i},1);pintarRutina()">\u2715</button></div>`).join('')}
+    <button class="btn sm sec" style="margin-top:8px" onclick="R.ej.push({n:'',s:3,r:'10',p:''});pintarRutina()">+ Ejercicio</button>
+    <label class="f">Notas</label><textarea rows="2" oninput="R.notas=this.value">${esc(R.notas)}</textarea>
+    <div class="row sp" style="margin-top:14px">${R.id ? '<button class="btn da sm" id="bdr" onclick="borrarRutina()">\ud83d\uddd1 Borrar</button>' : '<span></span>'}<div class="row"><button class="btn sec" onclick="cerrar()">Cancelar</button><button class="btn ac" onclick="guardarRutina()">Guardar</button></div></div></div></div>`;
+  $('#modal').innerHTML = h;
+}
+async function guardarRutina() {
+  if (!R.nombre.trim()) { toast('Ponle nombre'); return; }
+  const ej = R.ej.filter(e => String(e.n).trim()).map(e => ({ n: String(e.n).trim(), s: n0(e.s) || 3, r: String(e.r || ''), p: num(e.p) }));
+  const o = { nombre: R.nombre.trim(), deporte: R.deporte, notas: R.notas || '', ejercicios: JSON.stringify(ej) };
+  if (R.id) o.id = R.id;
+  cerrar(); await guardar('Rutinas', o, 'Rutina guardada \u2705');
+}
+async function borrarRutina() {
+  if (!R.conf) { R.conf = true; $('#bdr').textContent = '\u00bfSeguro? Toca otra vez'; return; }
+  cerrar(); await borrar('Rutinas', R.id);
+}
+
+/* ---------- Salida: checklist pre-ruta ---------- */
+function prepararCH() {
+  if (pendCH) return;
+  CH = {};
+  D.EstadoChecklist.forEach(e => { try { CH[e.id] = new Set(JSON.parse(e.marcados || '[]')); } catch (x) { CH[e.id] = new Set(); } });
+}
+function txtCheck(t, b) { return String(t).replace('{del}', b.pres_del !== '' ? fnum(b.pres_del) : '\u00bf?').replace('{tras}', b.pres_tras !== '' ? fnum(b.pres_tras) : '\u00bf?'); }
+function fasesSalida(b) {
+  const mant = D.Plan.filter(p => p.bici_id === b.id && p.activo !== 'no').map(p => ({ p, e: estadoPlan(p) }))
+    .filter(x => x.e.st === 'vencido' || x.e.st === 'pronto')
+    .map(x => ({ key: 'p:' + x.p.id, texto: x.p.tarea, extra: tagPlan(x.e), plan: x.p.id }));
+  const ck = f => D.Checklist.filter(c => c.bici_id === b.id && c.fase === f).sort((a, c) => n0(a.orden) - n0(c.orden)).map(c => ({ key: 'c:' + c.id, texto: txtCheck(c.texto, b) }));
+  const herr = D.Herramientas.filter(x => x.mochila === 'si').sort((a, c) => String(a.nombre).localeCompare(String(c.nombre))).map(x => ({ key: 'h:' + x.id, texto: '\ud83e\uddf0 ' + x.nombre + (x.modelo ? ' (' + x.modelo + ')' : '') }));
+  return FASES.map(f => ({ k: f[0], ic: f[1], n: f[2], items: f[0] === 'mant' ? mant : f[0] === 'mochila' ? ck(f[0]).concat(herr) : ck(f[0]) }));
+}
+function nuevaSalida() { vista = 'salida'; if (!SAL.bici && D.Bicis.length) SAL.bici = D.Bicis[0].id; window.scrollTo(0, 0); render(); }
+function ring(p) {
+  const r = 42, c = 2 * Math.PI * r;
+  return `<svg viewBox="0 0 100 100" width="130" height="130"><circle cx="50" cy="50" r="${r}" fill="none" stroke="#efefeb" stroke-width="10"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="#10b981" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c * p / 100} ${c}" transform="rotate(-90 50 50)"/><text x="50" y="57" text-anchor="middle" font-size="20" font-weight="700" fill="#1c1c1e">${p}%</text></svg>`;
+}
+function vSalida() {
+  if (!D.Bicis.length) return `<div class="card">Primero a\u00f1ade una bici en la pesta\u00f1a \ud83d\udeb2 Bicis.</div>`;
+  let b = bici(SAL.bici) || D.Bicis[0]; SAL.bici = b.id;
+  const set = CH[b.id] || (CH[b.id] = new Set());
+  const fases = fasesSalida(b);
+  const all = fases.flatMap(f => f.items);
+  const tot = all.length ? Math.round(all.filter(i => set.has(i.key)).length * 100 / all.length) : 100;
+  const fase = fases.find(f => f.k === SAL.fase) || fases[0];
+  const hechos = fase.items.filter(i => set.has(i.key)).length;
+  const pf = fase.items.length ? Math.round(hechos * 100 / fase.items.length) : 100;
+
+  let h = `<div class="row sp" style="margin-bottom:10px"><div class="row">${D.Bicis.map(x => `<button class="chip ${x.id === b.id ? 'on' : ''}" onclick="SAL.bici='${x.id}';render()">\ud83d\udeb2 ${esc(x.nombre)}</button>`).join('')}</div>
+    <div class="stat" style="padding:6px 14px"><span>PROGRESO TOTAL</span><b style="color:#059669">${tot}%</b></div></div>
+    <div class="tabs">${fases.map(f => { const d = f.items.filter(i => set.has(i.key)).length; return `<button class="chip ${f.k === fase.k ? 'on' : ''}" onclick="SAL.fase='${f.k}';render()">${f.ic} ${f.n}<span class="n">${d}/${f.items.length}</span></button>`; }).join('')}</div>
+    <div class="salida"><div class="card"><h2>${fase.ic} ${fase.n}${fase.k !== 'mant' ? `<span class="row"><button class="btn sm sec" title="Ordenar y editar la lista" onclick="verBici('${b.id}','check')">\u2699\ufe0f Editar lista</button><button class="btn sm" onclick="formCheck('${b.id}','${fase.k}')">+ Punto</button></span>` : `<button class="btn sm sec" onclick="verBici('${b.id}','mant')">\u2699\ufe0f Tareas</button>`}</h2><p class="mut" style="margin-top:0">${FASE_DESC[fase.k]}</p>`;
+  if (!fase.items.length) h += `<div class="vacio">${fase.k === 'mant' ? 'Nada vencido ni pr\u00f3ximo. \u00a1Bici al d\u00eda! \u2705' : 'Sin puntos todav\u00eda. Escribe abajo el primero \u2193'}</div>`;
+  fase.items.forEach(i => {
+    const cid = i.key.indexOf('c:') === 0 ? i.key.slice(2) : '';
+    const hid = i.key.indexOf('h:') === 0 ? i.key.slice(2) : '';
+    h += `<div class="chk ${set.has(i.key) ? 'on' : ''}" onclick="marcar('${i.key}')"><span class="box">${set.has(i.key) ? '\u2713' : ''}</span><span class="grow"><span class="t">${esc(i.texto)}</span>${i.extra ? '<br>' + i.extra : ''}</span>
+      ${i.plan ? `<button class="btn sm sec" onclick="event.stopPropagation();hechoPlan('${i.plan}')">Registrar hecho</button>` : ''}
+      ${cid ? `<button class="x" title="Editar o borrar" onclick="event.stopPropagation();formCheck('${b.id}','${fase.k}','${cid}')">\u270f\ufe0f</button>` : ''}
+      ${hid ? `<button class="x" title="Editar herramienta" onclick="event.stopPropagation();formHerr('${hid}')">\u270f\ufe0f</button>` : ''}</div>`;
+  });
+  if (fase.k !== 'mant') h += `<div class="row" style="margin-top:10px;flex-wrap:nowrap"><input id="ckNuevo" placeholder="A\u00f1adir punto a ${esc(fase.n.toLowerCase())}\u2026" onkeydown="if(event.key==='Enter'){event.preventDefault();ckRapido('${b.id}','${fase.k}')}"><button class="btn sm ac" onclick="ckRapido('${b.id}','${fase.k}')">+</button></div>
+    ${fase.k === 'mochila' ? '<p class="mut" style="margin:6px 2px 0">\ud83e\uddf0 Las herramientas marcadas como \u00abVa en la mochila\u00bb salen aqu\u00ed solas.</p>' : ''}${fase.k === 'final' ? '<p class="mut" style="margin:6px 2px 0">Truco: escribe {del} o {tras} y saldr\u00e1n las presiones de la ficha de la bici.</p>' : ''}`;
+  if (fase.k === 'mant') {
+    const pend = D.Mantenimientos.filter(m => m.bici_id === b.id && m.estado === 'pendiente');
+    if (pend.length) h += `<h3>\ud83d\udd27 Pendiente de taller / reparaci\u00f3n</h3>` + pend.map(m => `<div class="mut">\u2022 ${esc(m.tarea)}</div>`).join('');
+  }
+  h += `</div><div class="card ringc"><h2 style="justify-content:center">Estado de la fase</h2>${ring(pf)}<p class="mut">${hechos} de ${fase.items.length} completados</p>
+    ${tot === 100 ? '<p style="font-size:18px;font-weight:700">\ud83d\udfe2 \u00a1Todo listo, a rodar!</p>' : ''}
+    <div class="row" style="justify-content:center;margin-top:8px"><button class="btn sm sec" onclick="reiniciarCH()">\u21ba Reiniciar</button><button class="btn sm ac" onclick="apuntarTrasSalida()">\ud83d\udcdd Apuntar salida</button></div></div></div>`;
+  return h;
+}
+function marcar(k) {
+  const s = CH[SAL.bici] || (CH[SAL.bici] = new Set());
+  s.has(k) ? s.delete(k) : s.add(k);
+  render(); guardarCH();
+}
+function guardarCH() {
+  const id = SAL.bici;
+  clearTimeout(pendCH);
+  pendCH = setTimeout(() => {
+    google.script.run.withSuccessHandler(() => { pendCH = null; }).withFailureHandler(e => { pendCH = null; err(e); })
+      .guardar('EstadoChecklist', { id, marcados: JSON.stringify([...(CH[id] || [])]), actualizado: D.hoy });
+  }, 700);
+}
+/* Añadir un punto al momento desde la pantalla de salida (sin abrir formulario) */
+async function ckRapido(biciId, fase) {
+  const i = $('#ckNuevo'); const t = i ? i.value.trim() : ''; if (!t) { toast('Escribe el punto'); return; }
+  const orden = D.Checklist.filter(x => x.bici_id === biciId && x.fase === fase).reduce((a, x) => Math.max(a, n0(x.orden)), 0) + 1;
+  i.value = '';
+  await guardar('Checklist', { bici_id: biciId, fase, texto: t, orden }, 'Añadido ✅');
+  const j = $('#ckNuevo'); if (j) j.focus();
+}
+function reiniciarCH() { CH[SAL.bici] = new Set(); SAL.fase = 'mant'; render(); guardarCH(); toast('Checklist reiniciado'); }
+function apuntarTrasSalida() { formSesion('mtb', null, () => { reiniciarCH(); vista = 'mtb'; render(); }); }
+
+/* ---------- Bicis ---------- */
+function verBici(id, bt) { vista = 'bicis'; SUB.bici = id; SUB.bt = bt || 'mant'; window.scrollTo(0, 0); render(); }
+function vBicis() {
+  if (SUB.bici && bici(SUB.bici)) return vBici(bici(SUB.bici));
+  const SECB = [['bicis', '\ud83d\udeb2 Mis bicis'], ['herr', '\ud83e\uddf0 Herramientas <span class="n">' + D.Herramientas.length + '</span>'], ['acc', '\ud83c\udf92 Accesorios <span class="n">' + D.Accesorios.filter(a => a.estado !== 'fuera').length + '</span>']];
+  let h = `<div class="tabs">${SECB.map(t => `<button class="chip ${SUB.sec === t[0] ? 'on' : ''}" onclick="SUB.sec='${t[0]}';render()">${t[1]}</button>`).join('')}</div>`;
+  if (SUB.sec === 'herr') return h + vHerr();
+  if (SUB.sec === 'acc') return h + vAcc();
+  h += `<div class="row sp" style="margin-bottom:10px"><b>Mis bicis</b><button class="btn sm" onclick="formBici()">+ Bici</button></div>`;
+  D.Bicis.forEach(b => {
+    const est = D.Plan.filter(p => p.bici_id === b.id && p.activo !== 'no').map(estadoPlan);
+    const v = est.filter(e => e.st === 'vencido').length, p = est.filter(e => e.st === 'pronto').length;
+    const pend = D.Mantenimientos.filter(m => m.bici_id === b.id && m.estado === 'pendiente').length;
+    h += `<div class="card" style="cursor:pointer" onclick="verBici('${b.id}')"><h2><span class="row" style="flex-wrap:nowrap">${fotoMini('Bicis', b, '🚲')}\ud83d\udeb2 ${esc(b.nombre)}</span> <span class="mut">${fnum(kmBici(b)) || 0} km</span></h2>
+      <div class="mut">${esc([b.marca, b.modelo, b.tipo, b.rueda].filter(Boolean).join(' \u00b7 ')) || 'Completa la ficha'}</div>
+      ${v ? `<span class="tag v">${v} vencidas</span>` : ''}${p ? `<span class="tag p">${p} pr\u00f3ximas</span>` : ''}${pend ? `<span class="tag p">${pend} pendientes taller</span>` : ''}${!v && !p && !pend ? '<span class="tag o">al d\u00eda</span>' : ''}</div>`;
+  });
+  return h;
+}
+function vBici(b) {
+  const BT = [['mant', '\ud83d\udee0\ufe0f Mantenimiento'], ['comp', '\u2699\ufe0f Componentes'], ['check', '\u2705 Checklist'], ['ficha', '\ud83d\udcc4 Ficha']];
+  let h = `<div class="row sp" style="margin-bottom:8px"><button class="btn sm sec" onclick="SUB.bici=null;render()">\u2190 Bicis</button><b style="font-size:18px">\ud83d\udeb2 ${esc(b.nombre)}</b><span class="mut">${fnum(kmBici(b)) || 0} km</span></div>
+    ${fotoGrande('Bicis', b, 'Toca para poner la foto de la bici')}
+    <div class="tabs">${BT.map(t => `<button class="chip ${SUB.bt === t[0] ? 'on' : ''}" onclick="SUB.bt='${t[0]}';render()">${t[1]}</button>`).join('')}</div>`;
+  if (SUB.bt === 'mant') h += vBiciMant(b);
+  if (SUB.bt === 'comp') h += vBiciComp(b);
+  if (SUB.bt === 'check') h += vBiciCheck(b);
+  if (SUB.bt === 'ficha') h += vBiciFicha(b);
+  return h;
+}
+function vBiciFicha(b) {
+  const L = [['Marca', b.marca], ['Modelo', b.modelo], ['Tipo', b.tipo], ['A\u00f1o', b.anio], ['Talla', b.talla], ['Rueda', b.rueda], ['El\u00e9ctrica', b.electrica], ['Motor', b.motor], ['Bater\u00eda', b.bateria],
+    ['Presi\u00f3n delantera', b.pres_del !== '' ? fnum(b.pres_del) + ' bar' : ''], ['Presi\u00f3n trasera', b.pres_tras !== '' ? fnum(b.pres_tras) + ' bar' : ''], ['Km al empezar a registrar', fnum(b.km_inicial)],
+    ['Km actuales', fnum(kmBici(b))], ['Compra', ff(b.fecha_compra)], ['Tienda', b.tienda], ['Precio', b.precio !== '' ? fnum(b.precio) + ' \u20ac' : '']];
+  return `<div class="card"><h2>\ud83d\udcc4 Ficha <button class="btn sm" onclick="formBici('${b.id}')">\u270f\ufe0f Editar</button></h2>
+    ${L.filter(x => x[1] !== '' && x[1] != null).map(x => `<div class="item" style="cursor:default"><span class="mut grow">${x[0]}</span><b>${esc(x[1])}</b></div>`).join('')}
+    ${b.notas ? `<p class="mut">${esc(b.notas)}</p>` : ''}</div>`;
+}
+function formBici(id) {
+  const b = id ? bici(id) : null;
+  formulario(b ? 'Editar bici' : 'Nueva bici', [
+    { k: 'nombre', l: 'Nombre', req: true }, { k: 'marca', l: 'Marca' }, { k: 'modelo', l: 'Modelo' }, { k: 'tipo', l: 'Tipo', ph: 'Enduro, trail, e-MTB\u2026' },
+    { k: 'anio', l: 'A\u00f1o' }, { k: 'talla', l: 'Talla' }, { k: 'rueda', l: 'Rueda', ph: '29", 27,5", mullet\u2026' },
+    { k: 'electrica', l: 'El\u00e9ctrica', t: 'select', o: [['', '\u2014'], ['S\u00ed', 'S\u00ed'], ['No', 'No']] }, { k: 'motor', l: 'Motor' }, { k: 'bateria', l: 'Bater\u00eda (Wh)' },
+    { k: 'pres_del', l: 'Presi\u00f3n delantera (bar)', t: 'number' }, { k: 'pres_tras', l: 'Presi\u00f3n trasera (bar)', t: 'number' },
+    { k: 'km_inicial', l: 'Km al empezar a registrar', t: 'number', d: 0 }, { k: 'fecha_compra', l: 'Fecha de compra', t: 'date' },
+    { k: 'tienda', l: 'Tienda' }, { k: 'precio', l: 'Precio (\u20ac)', t: 'number' }, { k: 'foto', l: '📷 Foto de la bici', t: 'foto', full: true }, { k: 'notas', l: 'Notas', t: 'textarea' }
+  ], b || {}, o => guardar('Bicis', o), b ? () => { SUB.bici = null; borrar('Bicis', b.id); } : null);
+}
+function vBiciMant(b) {
+  const plan = D.Plan.filter(p => p.bici_id === b.id).map(p => ({ p, e: estadoPlan(p) }))
+    .sort((x, y) => ({ vencido: 0, pronto: 1, ok: 2, sin: 3 }[x.e.st] - { vencido: 0, pronto: 1, ok: 2, sin: 3 }[y.e.st]));
+  const pend = D.Mantenimientos.filter(m => m.bici_id === b.id && m.estado === 'pendiente');
+  const hist = D.Mantenimientos.filter(m => m.bici_id === b.id && m.estado !== 'pendiente').sort((x, y) => String(y.fecha).localeCompare(String(x.fecha)));
+  const gasto = hist.reduce((a, m) => a + n0(m.coste), 0);
+  let h = `<div class="card"><h2>\ud83d\uddd3\ufe0f Tareas peri\u00f3dicas <button class="btn sm" onclick="formPlan(null,'${b.id}')">+ Tarea</button></h2>`;
+  h += plan.length ? plan.map(x => `<div class="item"><div class="grow" onclick="formPlan('${x.p.id}')"><div class="tit">${esc(x.p.tarea)}${x.p.activo === 'no' ? ' <span class="tag">pausada</span>' : ''}</div>
+      <span class="tag">${x.p.ambito === 'taller' ? '\ud83d\udd27 taller' : '\ud83d\ude4b yo'}</span>${x.p.cada_dias ? `<span class="tag">cada ${x.p.cada_dias} d\u00edas</span>` : ''}${x.p.cada_km ? `<span class="tag">cada ${fnum(x.p.cada_km)} km</span>` : ''}${tagPlan(x.e)}
+      ${x.p.ultima_fecha ? `<span class="tag">\u00faltima ${ff(x.p.ultima_fecha)}</span>` : ''}${x.p.nota ? `<div class="mut">${esc(x.p.nota)}</div>` : ''}</div>
+      <button class="btn sm ac" onclick="hechoPlan('${x.p.id}')">\u2713 Hecho</button></div>`).join('') : '<div class="vacio">Sin tareas peri\u00f3dicas.</div>';
+  h += `</div><div class="card"><h2>\ud83d\udd27 Pendiente de taller / reparaci\u00f3n <button class="btn sm" onclick="formPendiente('${b.id}')">+ Pendiente</button></h2>`;
+  h += pend.length ? pend.map(m => `<div class="item"><div class="grow" onclick="formPendiente('${b.id}','${m.id}')"><div class="tit">${esc(m.tarea)}</div><span class="tag p">${esc(m.tipo)}</span><span class="tag">anotado ${ff(m.fecha)}</span>${m.notas ? `<div class="mut">${esc(m.notas)}</div>` : ''}</div>
+      <button class="btn sm ac" onclick="hechoPendiente('${m.id}')">\u2713 Hecha</button></div>`).join('') : '<div class="vacio">Nada pendiente.</div>';
+  h += `</div><div class="card"><h2>\ud83d\udcdc Historial <span class="row"><span class="mut">${fnum(gasto) || 0} \u20ac gastados</span><button class="btn sm" onclick="formRegistro('${b.id}')">+ Registrar</button></span></h2>`;
+  h += hist.length ? hist.map(m => `<div class="item" onclick="formRegistro('${b.id}','${m.id}')"><div class="grow"><div class="tit">${esc(m.tarea)}</div><span class="tag">${ff(m.fecha)}</span><span class="tag">${esc(m.tipo)}</span>
+      ${m.taller_id && taller(m.taller_id) ? `<span class="tag">\ud83d\udd27 ${esc(taller(m.taller_id).nombre)}</span>` : ''}${m.km !== '' ? `<span class="tag">${fnum(m.km)} km</span>` : ''}${m.coste !== '' ? `<span class="tag">${fnum(m.coste)} \u20ac</span>` : ''}${m.notas ? `<div class="mut">${esc(m.notas)}</div>` : ''}</div></div>`).join('') : '<div class="vacio">Sin registros todav\u00eda.</div>';
+  return h + '</div>';
+}
+function formPlan(id, biciId) {
+  const p = id ? D.Plan.find(x => x.id === id) : null;
+  formulario(p ? 'Editar tarea peri\u00f3dica' : 'Nueva tarea peri\u00f3dica', [
+    { k: 'tarea', l: 'Tarea', req: true, full: true }, { k: 'ambito', l: 'Qui\u00e9n la hace', t: 'select', o: [['personal', '\ud83d\ude4b Yo'], ['taller', '\ud83d\udd27 Taller']] },
+    { k: 'activo', l: 'Activa', t: 'select', o: [['si', 'S\u00ed'], ['no', 'Pausada']] },
+    { k: 'cada_dias', l: 'Cada (d\u00edas)', t: 'number' }, { k: 'cada_km', l: 'Cada (km)', t: 'number' },
+    { k: 'ultima_fecha', l: '\u00daltima vez', t: 'date' }, { k: 'ultimo_km', l: 'Km la \u00faltima vez', t: 'number' },
+    { k: 'proxima_fecha', l: 'Pr\u00f3xima (vac\u00edo = se calcula)', t: 'date', full: true }, { k: 'nota', l: 'Nota', t: 'textarea' }
+  ], p || { bici_id: biciId }, o => { o.bici_id = p ? p.bici_id : biciId; guardar('Plan', o); }, p ? () => borrar('Plan', p.id) : null);
+}
+function hechoPlan(id) {
+  const p = D.Plan.find(x => x.id === id); const b = bici(p.bici_id);
+  formulario('\u2713 ' + p.tarea, [
+    { k: 'fecha', l: 'Fecha', t: 'date', d: D.hoy }, { k: 'km', l: 'Km de la bici', t: 'number', d: kmBici(b) },
+    { k: 'taller_id', l: 'Taller', t: 'select', o: optsTalleres() }, { k: 'coste', l: 'Coste (\u20ac)', t: 'number' }, { k: 'notas', l: 'Notas', t: 'textarea' }
+  ], {}, async o => {
+    await api('completarPlan', id, o);
+    if (CH[p.bici_id]) CH[p.bici_id].delete('p:' + id);
+    toast('Registrado \u2705'); await recargar();
+  });
+}
+function formPendiente(biciId, id) {
+  const m = id ? D.Mantenimientos.find(x => x.id === id) : null;
+  formulario(m ? 'Editar pendiente' : 'Nuevo pendiente', [
+    { k: 'tarea', l: 'Qu\u00e9 hay que hacer', req: true, full: true }, { k: 'tipo', l: 'Tipo', t: 'select', o: [['taller', 'Taller'], ['reparaci\u00f3n', 'Reparaci\u00f3n'], ['personal', 'Lo hago yo']] },
+    { k: 'fecha', l: 'Anotado el', t: 'date', d: D.hoy }, { k: 'notas', l: 'Notas', t: 'textarea' }
+  ], m || {}, o => { o.bici_id = biciId; o.estado = 'pendiente'; guardar('Mantenimientos', o); }, m ? () => borrar('Mantenimientos', m.id) : null);
+}
+function hechoPendiente(id) {
+  const m = D.Mantenimientos.find(x => x.id === id);
+  formulario('\u2713 ' + m.tarea, [
+    { k: 'fecha', l: 'Fecha', t: 'date', d: D.hoy }, { k: 'km', l: 'Km de la bici', t: 'number', d: kmBici(bici(m.bici_id)) },
+    { k: 'taller_id', l: 'Taller', t: 'select', o: optsTalleres() }, { k: 'coste', l: 'Coste (\u20ac)', t: 'number' }, { k: 'notas', l: 'Notas', t: 'textarea', d: m.notas }
+  ], {}, o => { o.id = m.id; o.estado = 'hecho'; guardar('Mantenimientos', o, 'Hecho \u2705'); });
+}
+function formRegistro(biciId, id) {
+  const m = id ? D.Mantenimientos.find(x => x.id === id) : null;
+  formulario(m ? 'Editar registro' : 'Registrar mantenimiento / reparaci\u00f3n', [
+    { k: 'tarea', l: 'Qu\u00e9 se hizo', req: true, full: true }, { k: 'tipo', l: 'Tipo', t: 'select', o: [['personal', 'Lo hice yo'], ['taller', 'Taller'], ['reparaci\u00f3n', 'Reparaci\u00f3n']] },
+    { k: 'fecha', l: 'Fecha', t: 'date', d: D.hoy }, { k: 'km', l: 'Km de la bici', t: 'number', d: kmBici(bici(biciId)) },
+    { k: 'taller_id', l: 'Taller', t: 'select', o: optsTalleres() }, { k: 'coste', l: 'Coste (\u20ac)', t: 'number' }, { k: 'notas', l: 'Notas', t: 'textarea' }
+  ], m || {}, o => { o.bici_id = biciId; o.estado = 'hecho'; guardar('Mantenimientos', o); }, m ? () => borrar('Mantenimientos', m.id) : null);
+}
+function vBiciComp(b) {
+  const comps = D.Componentes.filter(c => c.bici_id === b.id);
+  const km = kmBici(b);
+  const linea = c => `<div class="item" onclick="formComp('${b.id}','${c.id}')"><div class="grow"><div class="tit">${esc(c.nombre)}</div><span class="tag">${esc(c.categoria)}</span>${c.modelo ? `<span class="tag">${esc(c.modelo)}</span>` : ''}
+    ${c.fecha_montaje ? `<span class="tag">montado ${ff(c.fecha_montaje)}</span>` : ''}${c.km_montaje !== '' && c.estado === 'montado' ? `<span class="tag">${fnum(km - n0(c.km_montaje))} km de uso</span>` : ''}${c.precio !== '' ? `<span class="tag">${fnum(c.precio)} \u20ac</span>` : ''}${c.tienda ? `<span class="tag">${esc(c.tienda)}</span>` : ''}${c.notas ? `<div class="mut">${esc(c.notas)}</div>` : ''}</div></div>`;
+  const mont = comps.filter(c => c.estado !== 'retirado' && c.estado !== 'repuesto').sort((x, y) => CATS.indexOf(x.categoria) - CATS.indexOf(y.categoria));
+  const rep = comps.filter(c => c.estado === 'repuesto'), ret = comps.filter(c => c.estado === 'retirado');
+  let h = `<div class="card"><h2>\u2699\ufe0f Componentes montados <button class="btn sm" onclick="formComp('${b.id}')">+ Componente</button></h2>${mont.length ? mont.map(linea).join('') : '<div class="vacio">Sin componentes registrados.</div>'}</div>`;
+  if (rep.length) h += `<div class="card"><h2>\ud83d\udce6 Repuestos en casa</h2>${rep.map(linea).join('')}</div>`;
+  if (ret.length) h += `<div class="card"><h2>\ud83d\uddc3\ufe0f Retirados</h2>${ret.map(linea).join('')}</div>`;
+  return h;
+}
+function formComp(biciId, id) {
+  const c = id ? D.Componentes.find(x => x.id === id) : null;
+  formulario(c ? 'Editar componente' : 'Nuevo componente', [
+    { k: 'categoria', l: 'Categor\u00eda', t: 'select', o: CATS.map(x => [x, x]) }, { k: 'estado', l: 'Estado', t: 'select', o: [['montado', 'Montado'], ['repuesto', 'Repuesto en casa'], ['retirado', 'Retirado']] },
+    { k: 'nombre', l: 'Nombre', req: true, full: true }, { k: 'marca', l: 'Marca' }, { k: 'modelo', l: 'Modelo / medida' },
+    { k: 'fecha_montaje', l: 'Fecha montaje', t: 'date' }, { k: 'km_montaje', l: 'Km bici al montarlo', t: 'number' },
+    { k: 'precio', l: 'Precio (\u20ac)', t: 'number' }, { k: 'tienda', l: 'Tienda', list: ['Endubikes', 'LordGun', 'Amazon', 'Decathlon'] }, { k: 'notas', l: 'Notas', t: 'textarea' }
+  ], c || {}, o => { o.bici_id = biciId; guardar('Componentes', o); }, c ? () => borrar('Componentes', c.id) : null);
+}
+function vBiciCheck(b) {
+  let h = `<p class="mut" style="margin:4px 2px 10px">Puntos del checklist pre-salida de esta bici. En el texto puedes usar <b>{del}</b> y <b>{tras}</b> para que salgan las presiones de la ficha. Las herramientas marcadas como <b>\ud83c\udf92 Va en la mochila</b> en \ud83e\uddf0 Herramientas se a\u00f1aden solas a la fase Mochila.</p>`;
+  const otras = D.Bicis.filter(x => x.id !== b.id);
+  FASES.slice(1).forEach(f => {
+    const it = D.Checklist.filter(c => c.bici_id === b.id && c.fase === f[0]).sort((x, y) => n0(x.orden) - n0(y.orden));
+    h += `<div class="card"><h2>${f[1]} ${f[2]} <button class="btn sm" onclick="formCheck('${b.id}','${f[0]}')">+ Punto</button></h2>`;
+    h += it.length ? it.map((c, i) => `<div class="item" style="cursor:default"><span class="grow" onclick="formCheck('${b.id}','${f[0]}','${c.id}')" style="cursor:pointer">${esc(txtCheck(c.texto, b))}</span>
+      <button class="x" ${i === 0 ? 'disabled style="opacity:.2"' : ''} onclick="moverCheck('${c.id}',-1)">\u2191</button><button class="x" ${i === it.length - 1 ? 'disabled style="opacity:.2"' : ''} onclick="moverCheck('${c.id}',1)">\u2193</button></div>`).join('') : '<div class="vacio">Sin puntos.</div>';
+    h += `</div>`;
+  });
+  if (otras.length) h += `<div class="card"><h2>\ud83d\udccb Copiar checklist</h2><div class="row">${otras.map(o => `<button class="btn sm sec" onclick="copiarCheck('${o.id}','${b.id}')">A\u00f1adir los puntos de ${esc(o.nombre)}</button>`).join('')}</div></div>`;
+  return h;
+}
+function formCheck(biciId, fase, id) {
+  const c = id ? D.Checklist.find(x => x.id === id) : null;
+  const n = D.Checklist.filter(x => x.bici_id === biciId && x.fase === fase).length;
+  formulario(c ? 'Editar punto' : 'Nuevo punto', [{ k: 'texto', l: 'Texto', req: true, full: true }], c || {},
+    o => { o.bici_id = biciId; o.fase = fase; if (!c) o.orden = n + 1; guardar('Checklist', o); }, c ? () => borrar('Checklist', c.id) : null);
+}
+async function moverCheck(id, dir) {
+  const c = D.Checklist.find(x => x.id === id);
+  const it = D.Checklist.filter(x => x.bici_id === c.bici_id && x.fase === c.fase).sort((x, y) => n0(x.orden) - n0(y.orden));
+  const i = it.indexOf(c), j = i + dir; if (j < 0 || j >= it.length) return;
+  [it[i], it[j]] = [it[j], it[i]];
+  const lote = it.map((x, k) => ({ id: x.id, orden: k + 1 }));
+  lote.forEach(l => { const x = D.Checklist.find(y => y.id === l.id); x.orden = l.orden; });
+  render();
+  await api('guardarLote', 'Checklist', lote);
+}
+async function copiarCheck(desde, hacia) {
+  const src = D.Checklist.filter(c => c.bici_id === desde);
+  const base = {}; D.Checklist.filter(c => c.bici_id === hacia).forEach(c => base[c.fase] = Math.max(base[c.fase] || 0, n0(c.orden)));
+  const lote = src.sort((x, y) => n0(x.orden) - n0(y.orden)).map(c => ({ bici_id: hacia, fase: c.fase, texto: c.texto, orden: (base[c.fase] = (base[c.fase] || 0) + 1) }));
+  toast('Copiando\u2026'); await api('guardarLote', 'Checklist', lote); toast('Copiado \u2705'); await recargar();
+}
+
+/* ---------- Herramientas y accesorios ---------- */
+const CATS_HERR = ['Llaves Allen / Torx', 'Multiherramientas', 'Llaves y vasos', 'Bombas y manómetros', 'Tubeless y pinchazos', 'Transmisión (cadena, cassette)', 'Frenos y purgado', 'Suspensión', 'Dinamométrica y medición', 'Soporte y banco de trabajo', 'Limpieza y lubricación', 'Otros'];
+const CATS_ACC = ['Luces', 'Pedales', 'GPS y electrónica', 'Bolsas y mochilas', 'Ropa y protecciones', 'Bidones y portabidones', 'Transporte (portabicis…)', 'Candados', 'Cargadores y baterías', 'Repuestos sueltos', 'Otros'];
+const UBIC = ['Garaje', 'Trastero', 'Coche', 'Mochila', 'Casa'];
+const TIENDAS = ['Endubikes', 'LordGun', 'Amazon', 'Decathlon'];
+const EST_ACC = [['en_uso', '🟢 En uso'], ['guardado', '📦 Guardado (no lo uso)'], ['vender', '💶 Para vender'], ['fuera', '👋 Vendido / regalado']];
+const estAcc = k => (EST_ACC.find(e => e[0] === k) || EST_ACC[0])[1];
+let FHERR = 'todas', BHERR = '', FACC = 'todos', BACC = '';
+
+function miniFoto(o, ic) { return o.mini ? `<img class="mini" src="${esc(o.mini)}" alt="" title="Ampliar" style="cursor:zoom-in" data-id="${esc(o.foto_id || '')}" onclick="event.stopPropagation();ampliarFoto(this.dataset.id,this.src)">` : `<span class="mini ph">${ic}</span>`; }
+function buscador(valor, variable, ph) {
+  return `<input placeholder="${ph}" value="${esc(valor)}" oninput="${variable}=this.value;clearTimeout(window._bh);window._bh=setTimeout(()=>{render();const i=document.querySelector('#main input');i.focus();i.setSelectionRange(i.value.length,i.value.length)},300)" style="margin-bottom:8px">`;
+}
+function porCategoria(lista, cats, linea) {
+  const grupos = {};
+  lista.forEach(x => { const c = x.categoria || 'Otros'; (grupos[c] = grupos[c] || []).push(x); });
+  return Object.keys(grupos).sort((a, b) => { const ia = cats.indexOf(a), ib = cats.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); })
+    .map(c => `<div class="grp">${esc(c)} · ${grupos[c].length}</div>` + grupos[c].sort((a, b) => String(a.nombre).localeCompare(String(b.nombre))).map(linea).join('')).join('');
+}
+
+function vHerr() {
+  let hs = D.Herramientas.slice();
+  if (FHERR === 'mochila') hs = hs.filter(x => x.mochila === 'si');
+  else if (FHERR !== 'todas') hs = hs.filter(x => (x.categoria || 'Otros') === FHERR);
+  const q = BHERR.trim().toLowerCase();
+  if (q) hs = hs.filter(x => [x.nombre, x.marca, x.modelo, x.categoria, x.ubicacion, x.notas].join(' ').toLowerCase().indexOf(q) >= 0);
+  const gasto = D.Herramientas.reduce((a, x) => a + n0(x.precio), 0);
+  const cats = CATS_HERR.filter(c => D.Herramientas.some(x => (x.categoria || 'Otros') === c));
+  const linea = x => `<div class="item" onclick="formHerr('${x.id}')">${fotoMini('Herramientas', x, '🧰')}<div class="grow"><div class="tit">${esc(x.nombre)}</div>
+    ${x.marca || x.modelo ? `<div class="mut">${esc([x.marca, x.modelo].filter(Boolean).join(' · '))}</div>` : ''}
+    ${x.mochila === 'si' ? '<span class="tag o">🎒 en la mochila</span>' : ''}${x.ubicacion ? `<span class="tag">📍 ${esc(x.ubicacion)}</span>` : ''}${x.precio !== '' ? `<span class="tag">${fnum(x.precio)} €</span>` : ''}
+    ${x.notas ? `<div class="mut">${esc(x.notas)}</div>` : ''}</div></div>`;
+  let h = `<div class="stats"><div class="stat"><b>${D.Herramientas.length}</b><span>herramientas</span></div><div class="stat"><b>${D.Herramientas.filter(x => x.mochila === 'si').length}</b><span>en la mochila</span></div><div class="stat"><b>${fnum(gasto) || 0} €</b><span>invertido</span></div></div>`;
+  h += `<div class="card"><h2>🧰 Herramientas <button class="btn sm" onclick="formHerr()">+ Herramienta</button></h2>
+    ${buscador(BHERR, 'BHERR', '🔍 Buscar: dinamométrica, Topeak, garaje…')}
+    <div class="tabs"><button class="chip ${FHERR === 'todas' ? 'on' : ''}" onclick="FHERR='todas';render()">Todas</button><button class="chip ${FHERR === 'mochila' ? 'on' : ''}" onclick="FHERR='mochila';render()">🎒 Mochila</button>${cats.map(c => `<button class="chip ${FHERR === c ? 'on' : ''}" onclick="FHERR=this.dataset.c;render()" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+    ${hs.length ? porCategoria(hs, CATS_HERR, linea) : `<div class="vacio">${D.Herramientas.length ? 'Nada con ese filtro.' : 'Apunta aquí tus herramientas: llaves, bombas, kit tubeless, soporte de taller… Las que marques como «Va en la mochila» te saldrán en el checklist de salida.'}</div>`}</div>`;
+  return h;
+}
+function formHerr(id) {
+  const x = id ? D.Herramientas.find(z => z.id === id) : null;
+  formulario(x ? 'Editar herramienta' : 'Nueva herramienta', [
+    { k: 'nombre', l: 'Nombre', req: true, full: true, ph: 'Llave dinamométrica, bomba de pie…' },
+    { k: 'categoria', l: 'Categoría', t: 'select', o: CATS_HERR.map(c => [c, c]), d: FHERR !== 'todas' && FHERR !== 'mochila' ? FHERR : 'Otros' },
+    { k: 'mochila', l: '🎒 ¿Va en la mochila?', t: 'select', o: [['no', 'No'], ['si', 'Sí, al checklist']], d: FHERR === 'mochila' ? 'si' : 'no' },
+    { k: 'marca', l: 'Marca' }, { k: 'modelo', l: 'Modelo / medidas' },
+    { k: 'ubicacion', l: '¿Dónde está?', list: UBIC }, { k: 'fecha_compra', l: 'Fecha de compra', t: 'date' },
+    { k: 'precio', l: 'Precio (€)', t: 'number' }, { k: 'tienda', l: 'Tienda', list: TIENDAS },
+    { k: 'foto', l: '📷 Foto', t: 'foto', full: true },
+    { k: 'notas', l: 'Notas', t: 'textarea' }
+  ], x || {}, o => guardar('Herramientas', o), x ? () => borrar('Herramientas', x.id) : null);
+}
+
+function vAcc() {
+  let as = D.Accesorios.slice();
+  if (FACC === 'todos') as = as.filter(x => x.estado !== 'fuera');
+  else as = as.filter(x => (x.estado || 'en_uso') === FACC);
+  const q = BACC.trim().toLowerCase();
+  if (q) as = as.filter(x => [x.nombre, x.marca, x.modelo, x.categoria, x.ubicacion, x.notas, (bici(x.bici_id) || {}).nombre].join(' ').toLowerCase().indexOf(q) >= 0);
+  const cuenta = k => D.Accesorios.filter(x => (x.estado || 'en_uso') === k).length;
+  const venta = D.Accesorios.filter(x => x.estado === 'vender');
+  const valorVenta = venta.reduce((a, x) => a + n0(x.precio_venta), 0);
+  const cls = { en_uso: 'o', guardado: '', vender: 'p', fuera: '' };
+  const linea = x => `<div class="item" onclick="formAcc('${x.id}')">${fotoMini('Accesorios', x, '🎒')}<div class="grow"><div class="tit">${esc(x.nombre)}</div>
+    ${x.marca || x.modelo ? `<div class="mut">${esc([x.marca, x.modelo].filter(Boolean).join(' · '))}</div>` : ''}
+    <span class="tag ${cls[x.estado || 'en_uso']}">${estAcc(x.estado)}</span>${x.bici_id && bici(x.bici_id) ? `<span class="tag">🚲 ${esc(bici(x.bici_id).nombre)}</span>` : ''}${x.ubicacion ? `<span class="tag">📍 ${esc(x.ubicacion)}</span>` : ''}
+    ${x.precio !== '' ? `<span class="tag">${fnum(x.precio)} €</span>` : ''}${x.estado === 'vender' && x.precio_venta !== '' ? `<span class="tag p">venta ${fnum(x.precio_venta)} €</span>` : ''}
+    ${x.notas ? `<div class="mut">${esc(x.notas)}</div>` : ''}</div></div>`;
+  let h = `<div class="stats"><div class="stat"><b>${cuenta('en_uso')}</b><span>en uso</span></div><div class="stat"><b>${cuenta('guardado')}</b><span>guardados</span></div><div class="stat"><b>${venta.length}</b><span>para vender${valorVenta ? ' · ' + fnum(valorVenta) + ' €' : ''}</span></div></div>`;
+  h += `<div class="card"><h2>🎒 Accesorios <button class="btn sm" onclick="formAcc()">+ Accesorio</button></h2>
+    ${buscador(BACC, 'BACC', '🔍 Buscar: foco, pedales, Garmin…')}
+    <div class="tabs"><button class="chip ${FACC === 'todos' ? 'on' : ''}" onclick="FACC='todos';render()">Todos</button>${EST_ACC.map(e => `<button class="chip ${FACC === e[0] ? 'on' : ''}" onclick="FACC='${e[0]}';render()">${e[1].replace(' (no lo uso)', '')}<span class="n">${cuenta(e[0])}</span></button>`).join('')}</div>
+    ${as.length ? porCategoria(as, CATS_ACC, linea) : `<div class="vacio">${D.Accesorios.length ? 'Nada con ese filtro.' : 'Apunta aquí focos, pedales antiguos, GPS, bolsas, portabicis… y marca los que ya no usas o quieres vender.'}</div>`}</div>`;
+  return h;
+}
+function formAcc(id) {
+  const x = id ? D.Accesorios.find(z => z.id === id) : null;
+  formulario(x ? 'Editar accesorio' : 'Nuevo accesorio', [
+    { k: 'nombre', l: 'Nombre', req: true, full: true, ph: 'Foco delantero, pedales planos antiguos…' },
+    { k: 'categoria', l: 'Categoría', t: 'select', o: CATS_ACC.map(c => [c, c]), d: 'Otros' },
+    { k: 'estado', l: 'Estado', t: 'select', o: EST_ACC, d: FACC !== 'todos' ? FACC : 'en_uso' },
+    { k: 'marca', l: 'Marca' }, { k: 'modelo', l: 'Modelo' },
+    { k: 'bici_id', l: 'Bici', t: 'select', o: [['', '— Ninguna']].concat(optsBicis()) },
+    { k: 'ubicacion', l: '¿Dónde está?', list: UBIC },
+    { k: 'fecha_compra', l: 'Fecha de compra', t: 'date' }, { k: 'precio', l: 'Precio de compra (€)', t: 'number' },
+    { k: 'tienda', l: 'Tienda', list: TIENDAS }, { k: 'precio_venta', l: '💶 Precio de venta (€)', t: 'number' },
+    { k: 'foto', l: '📷 Foto', t: 'foto', full: true },
+    { k: 'notas', l: 'Notas', t: 'textarea' }
+  ], x || {}, o => guardar('Accesorios', o), x ? () => borrar('Accesorios', x.id) : null);
+}
+
+/* ---------- Talleres ---------- */
+function vTalleres() {
+  let h = `<div class="row sp" style="margin-bottom:10px"><b>Talleres</b><button class="btn sm" onclick="formTaller()">+ Taller</button></div>`;
+  if (!D.Talleres.length) h += `<div class="card vacio">A\u00f1ade los talleres a los que llevas las bicis.</div>`;
+  D.Talleres.forEach(t => {
+    const trab = D.Mantenimientos.filter(m => m.taller_id === t.id && m.estado !== 'pendiente').sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+    const gasto = trab.reduce((a, m) => a + n0(m.coste), 0);
+    h += `<div class="card"><h2>\ud83d\udd27 ${esc(t.nombre)} <button class="btn sm sec" onclick="formTaller('${t.id}')">\u270f\ufe0f</button></h2>
+      ${t.especialidad ? `<div class="mut">${esc(t.especialidad)}</div>` : ''}
+      <div class="row" style="margin:6px 0">${t.telefono ? `<a class="btn sm sec" href="tel:${esc(String(t.telefono).replace(/\s/g, ''))}">\ud83d\udcde ${esc(t.telefono)}</a>` : ''}
+      ${t.direccion ? `<a class="btn sm sec" target="_blank" href="https:\/\/www.google.com/maps/search/?api=1&query=${encodeURIComponent(t.direccion)}">\ud83d\udccd Mapa</a>` : ''}
+      ${t.web ? `<a class="btn sm sec" target="_blank" href="${esc(/^https?:/.test(t.web) ? t.web : 'https:\/\/' + t.web)}">\ud83c\udf10 Web</a>` : ''}</div>
+      ${t.direccion ? `<div class="mut">${esc(t.direccion)}</div>` : ''}${t.notas ? `<p class="mut">${esc(t.notas)}</p>` : ''}
+      <div class="mut" style="margin-top:6px"><b>${trab.length}</b> trabajos \u00b7 <b>${fnum(gasto) || 0} \u20ac</b></div>
+      ${trab.slice(0, 5).map(m => `<div class="mut">\u2022 ${ff(m.fecha)} \u2014 ${esc(m.tarea)} (${esc((bici(m.bici_id) || {}).nombre || '')})${m.coste !== '' ? ' \u00b7 ' + fnum(m.coste) + ' \u20ac' : ''}</div>`).join('')}</div>`;
+  });
+  return h;
+}
+function formTaller(id) {
+  const t = id ? taller(id) : null;
+  formulario(t ? 'Editar taller' : 'Nuevo taller', [
+    { k: 'nombre', l: 'Nombre', req: true, full: true }, { k: 'telefono', l: 'Tel\u00e9fono' }, { k: 'web', l: 'Web' },
+    { k: 'direccion', l: 'Direcci\u00f3n', full: true }, { k: 'especialidad', l: 'Especialidad', full: true, ph: 'Suspensiones, e-bike, ruedas\u2026' }, { k: 'notas', l: 'Notas', t: 'textarea' }
+  ], t || {}, o => guardar('Talleres', o), t ? () => borrar('Talleres', t.id) : null);
+}
+
+/* ================= Arranque ================= */
+render();
+recargar();
+</script>
+<script>
+/* ================= 📷 Fotos: ponerlas de cualquier forma y verlas con zoom =================
+ * En el formulario (herramientas, accesorios y bicis): subir, hacer foto, arrastrar, pegar (Ctrl+V o botón) o enlace.
+ * La foto se sube a Drive al pulsar Guardar (como antes). Tocar una miniatura la abre en grande con zoom.
+ */
+function dZona(val) {
+  const img = val.mini || '';
+  return `<div class="czona" id="dzona" tabindex="0" onclick="dElegir()" ondragover="event.preventDefault();this.classList.add('sobre')" ondragleave="this.classList.remove('sobre')" ondrop="dDrop(event)">` +
+    (img ? `<img src="${esc(img)}" data-id="${esc(val.foto_id || '')}" onclick="event.stopPropagation();ampliarFoto(this.dataset.id,this.src)" title="Ampliar">` : '') +
+    `<div class="czt"><b>🖼️</b>Arrastra aquí la foto,<br>pégala con <b style="display:inline;font-size:13px">Ctrl+V</b> o toca para elegirla</div></div>` +
+    `<div class="czb"><button type="button" class="btn sm sec" onclick="dElegir()">📁 Subir</button><button type="button" class="btn sm sec" onclick="dElegir(1)">📸 Foto</button><button type="button" class="btn sm sec" onclick="dPegarBoton()">📋 Pegar</button>${img ? `<button type="button" class="btn sm sec" onclick="dQuitar()">✕ Quitar</button>` : ''}</div>` +
+    `<div class="czu"><input id="dzona_url" placeholder="…o pega el enlace de la foto o de la tienda"><button type="button" class="btn sm sec" onclick="dUrl($('#dzona_url').value)">🔗 Traer</button></div><div class="mut" id="fotoinfo"></div>`;
+}
+/* Recuadro rápido solo para la foto (rutas, salidas, bicis) */
+function fotoRapida(hoja, id, auto) {
+  const o = (D[hoja] || []).find(x => x.id === id); if (!o) return;
+  formulario('📷 Foto · ' + (o.nombre || o.titulo || ''), [{ k: 'foto', l: 'Arrastra, pega, sube, haz una foto o trae un enlace', t: 'foto', full: true }], o,
+    x => guardar(hoja, x, x.foto_id === '' ? 'Foto quitada' : 'Foto guardada 📷'));
+  FORM.nombreFoto = o.nombre || o.titulo || 'foto';
+  FORM.auto = !!auto;
+}
+/* Soltar una imagen encima de una foto o hueco: se guarda sin abrir nada */
+function fotoSoltar(ev, hoja, id) {
+  ev.preventDefault(); ev.stopPropagation();
+  const x = dImagenDe(ev.dataTransfer); if (!x.blob && !x.url && !x.data) { toast('Eso no parece una imagen'); return; }
+  fotoAtajo(x, hoja, id);
+}
+function fotoAtajo(x, hoja, id) {
+  fotoRapida(hoja, id, true); toast('📷 Guardando foto…');
+  if (x.blob) dBlob(x.blob); else if (x.data) fetch(x.data).then(r => r.blob()).then(dBlob); else dUrl(x.url);
+}
+/* Miniatura con foto (toca = zoom, 📷 = cambiar) o hueco (toca = poner foto) */
+function fotoMini(hoja, o, ic) {
+  const drop = `ondragover="event.preventDefault()" ondrop="fotoSoltar(event,'${hoja}','${o.id}')"`;
+  if (o.mini) return `<span class="fmini" ${drop}><img class="mini" src="${esc(o.mini)}" alt="" title="Ampliar" style="cursor:zoom-in;display:block" data-id="${esc(o.foto_id || '')}" onclick="event.stopPropagation();ampliarFoto(this.dataset.id,this.src)"><button class="dcam" title="Cambiar foto" onclick="event.stopPropagation();fotoRapida('${hoja}','${o.id}')">📷</button></span>`;
+  return `<span class="mini ph" title="Poner foto" style="cursor:pointer;font-size:20px" ${drop} onclick="event.stopPropagation();fotoRapida('${hoja}','${o.id}')">${ic}</span>`;
+}
+/* Foto grande de ficha (bici) */
+function fotoGrande(hoja, o, txt) {
+  const drop = `ondragover="event.preventDefault()" ondrop="fotoSoltar(event,'${hoja}','${o.id}')"`;
+  if (o.mini) return `<div class="dfoto" ${drop} data-id="${esc(o.foto_id || '')}" onclick="ampliarFoto(this.dataset.id,this.querySelector('img').src)"><img src="${esc(o.mini)}" alt=""><span class="dlupa">🔍 Ampliar</span><button class="dcam" title="Cambiar foto" onclick="event.stopPropagation();fotoRapida('${hoja}','${o.id}')">📷</button></div>`;
+  return `<div class="czona" style="min-height:70px;margin-bottom:10px" ${drop} onclick="fotoRapida('${hoja}','${o.id}')"><div class="czt"><b>📷</b>${txt || 'Toca para poner foto'}</div></div>`;
+}
+function dPreview(src, txt) {
+  const z = $('#dzona'); if (!z) return;
+  z.classList.remove('subiendo');
+  let im = z.querySelector('img');
+  if (!im) { z.insertAdjacentHTML('afterbegin', '<img onclick="event.stopPropagation();ampliar(this.src)" title="Ampliar">'); im = z.querySelector('img'); }
+  im.src = src; im.dataset.id = '';
+  $('#fotoinfo').textContent = txt || '';
+  /* Atajo (soltar / Ctrl+V sobre la ficha): se guarda sola en cuanto está lista */
+  if (FORM && FORM.auto && (FORM.foto || FORM.fotoLista)) { FORM.auto = false; formOk(); }
+}
+function dQuitar() { if (!FORM) return; FORM.quitarFoto = true; FORM.foto = null; FORM.fotoLista = null; const z = $('#dzona'); const im = z && z.querySelector('img'); if (im) im.remove(); $('#fotoinfo').textContent = 'Se quitará al guardar'; }
+/* Reduce la foto en el móvil: grande para Drive + miniatura para la lista */
+function dBlob(blob) {
+  if (!FORM) return;
+  const z = $('#dzona'); if (z) z.classList.add('subiendo');
+  const img = new Image(), u = URL.createObjectURL(blob);
+  img.onload = () => {
+    const red = (max, q) => { const k = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height); cx.drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q); };
+    const mini = red(240, 0.7), grande = red(1600, 0.82);
+    FORM.foto = { b64: grande.split(',')[1], mini }; FORM.fotoLista = null; FORM.quitarFoto = false;
+    dPreview(grande, '✅ Lista: se sube al pulsar Guardar');
+    URL.revokeObjectURL(u);
+  };
+  img.onerror = () => { if (z) z.classList.remove('subiendo'); $('#fotoinfo').textContent = 'No he podido leer esa imagen'; };
+  img.src = u;
+}
+function dElegir(camara) { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/' + '*'; if (camara) i.setAttribute('capture', 'environment'); i.onchange = () => { if (i.files[0]) dBlob(i.files[0]); }; i.click(); }
+function dImagenDe(dt) {
+  if (!dt) return {};
+  const fs = [].slice.call(dt.files || []).concat([].slice.call(dt.items || []).filter(i => i.kind === 'file').map(i => i.getAsFile()));
+  const f = fs.find(x => x && /^image\//.test(x.type)); if (f) return { blob: f };
+  const html = dt.getData && dt.getData('text/html') || ''; const m = html.match(/<img[^>]+src=["']([^"']+)["']/i);
+  if (m && /^https?:/i.test(m[1])) return { url: m[1].replace(/&amp;/g, '&') };
+  if (m && /^data:image\//i.test(m[1])) return { data: m[1] };
+  const t = (dt.getData && (dt.getData('text/uri-list') || dt.getData('text/plain')) || '').trim().split('\n')[0];
+  if (/^https?:\S+$/i.test(t)) return { url: t }; return {};
+}
+function dDrop(ev) { ev.preventDefault(); ev.stopPropagation(); ev.currentTarget.classList.remove('sobre'); const x = dImagenDe(ev.dataTransfer); if (x.blob) return dBlob(x.blob); if (x.data) return fetch(x.data).then(r => r.blob()).then(dBlob); if (x.url) return dUrl(x.url); toast('Eso no parece una imagen'); }
+async function dUrl(u) {
+  u = String(u || '').trim(); if (!u) { toast('Pega un enlace'); return; }
+  const z = $('#dzona'); if (z) z.classList.add('subiendo'); toast('🔗 Trayendo la foto…');
+  const nombre = ($('#f_nombre') && $('#f_nombre').value.trim()) || ($('#f_titulo') && $('#f_titulo').value.trim()) || (FORM && FORM.nombreFoto) || 'foto';
+  try {
+    const r = await api('fotoDesdeEnlace', nombre, u);
+    const b = await (await fetch(r.data)).blob();
+    const img = new Image(), ou = URL.createObjectURL(b);
+    img.onload = () => {
+      const k = Math.min(1, 240 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height); cx.drawImage(img, 0, 0, c.width, c.height);
+      if (!FORM) return;
+      FORM.fotoLista = { id: r.id, url: r.url, mini: c.toDataURL('image/jpeg', 0.7) }; FORM.foto = null; FORM.quitarFoto = false;
+      dPreview(ou, '✅ Foto traída: pulsa Guardar');
+    };
+    img.onerror = () => { if (z) z.classList.remove('subiendo'); toast('No he podido leer esa foto'); };
+    img.src = ou;
+  } catch (e) { if (z) z.classList.remove('subiendo'); }
+}
+function dPegarBoton() {
+  const foco = () => { const z = $('#dzona'); if (z) z.focus(); toast('Pulsa Ctrl+V (en el móvil: mantén pulsado el recuadro › Pegar)'); };
+  if (!navigator.clipboard || !navigator.clipboard.read) return foco();
+  navigator.clipboard.read().then(items => {
+    for (const it of items) { const t = it.types.find(y => /^image\//.test(y)); if (t) return it.getType(t).then(dBlob); }
+    return navigator.clipboard.readText().then(u => { u = (u || '').trim(); if (/^https?:/i.test(u)) dUrl(u); else toast('En el portapapeles no hay ninguna imagen'); });
+  }).catch(foco);
+}
+/* Ctrl+V con un formulario de foto abierto */
+document.addEventListener('paste', ev => {
+  const z = $('#dzona');
+  if (!z) {
+    /* Ctrl+V con la ficha de una bici abierta (sin formulario): pone la foto directamente */
+    if ($('#modal').innerHTML || vista !== 'bicis' || !SUB.bici || !bici(SUB.bici)) return;
+    const a0 = document.activeElement; if (a0 && (a0.tagName === 'INPUT' || a0.tagName === 'TEXTAREA')) return;
+    const x = dImagenDe(ev.clipboardData); if (!x.blob && !x.url && !x.data) return;
+    ev.preventDefault(); fotoAtajo(x, 'Bicis', SUB.bici); return;
+  }
+  const a = document.activeElement;
+  if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && a.id !== 'dzona_url') { const x0 = dImagenDe(ev.clipboardData); if (!x0.blob) return; }
+  const x = dImagenDe(ev.clipboardData); if (!x.blob && !x.url && !x.data) return;
+  if (x.url && a && a.id === 'dzona_url') return;
+  ev.preventDefault(); if (x.blob) dBlob(x.blob); else if (x.data) fetch(x.data).then(r => r.blob()).then(dBlob); else dUrl(x.url);
+});
+
+/* ---------- Ver en grande con zoom ---------- */
+function ampliar(src) { zoomImg(src); }
+/* Abre al momento la miniatura y la cambia por la foto grande de Drive en cuanto llega */
+function ampliarFoto(id, mini) {
+  zoomImg(mini);
+  if (!id) return;
+  api('fotoData', id).then(d => { const I = zq('#zoomI'); if (zq('#zoomC.on') && I) { I.src = d; zq('#zoomA').href = /^(sb:|https?:)/.test(id) ? d : 'https://drive.google.com/file/d/' + id + '/view'; } }).catch(() => { });
+}
+var ZC = { s: 1, x: 0, y: 0, p: {}, m0: null, tap: 0 };
+function zq(s) { return document.querySelector(s); }
+function zoomImg(src) {
+  var z = zq('#zoomC');
+  if (!z) {
+    z = document.createElement('div'); z.id = 'zoomC';
+    z.innerHTML = '<div class="zh">Pellizca o usa la rueda para ampliar · doble toque para acercar</div><img id="zoomI" draggable="false">' +
+      '<div class="zb zt"><a id="zoomA" target="_blank" title="Abrir original">↗</a><button onclick="zoomCerrar()">✕</button></div>' +
+      '<div class="zb zbot"><button onclick="zoomPaso(1/1.5)">−</button><button onclick="zoomReset()">⤢</button><button onclick="zoomPaso(1.5)">+</button></div>';
+    document.body.appendChild(z);
+    var I = z.querySelector('img');
+    z.addEventListener('pointerdown', function (e) { if (e.target.closest('.zb')) return; z.setPointerCapture(e.pointerId); ZC.p[e.pointerId] = { x: e.clientX, y: e.clientY }; zoomInicioGesto(); });
+    z.addEventListener('pointermove', function (e) { if (!ZC.p[e.pointerId]) return; ZC.p[e.pointerId] = { x: e.clientX, y: e.clientY }; zoomMover(); });
+    var fin = function (e) {
+      if (!ZC.p[e.pointerId]) return;
+      var mov = ZC.m0 && Math.abs(e.clientX - ZC.m0.cx) + Math.abs(e.clientY - ZC.m0.cy) > 8;
+      delete ZC.p[e.pointerId]; zoomInicioGesto();
+      if (!Object.keys(ZC.p).length && !mov) {
+        var t = Date.now();
+        if (t - ZC.tap < 320) { ZC.tap = 0; if (ZC.s > 1.05) zoomReset(); else zoomEn(2.5, e.clientX, e.clientY); }
+        else { ZC.tap = t; if (e.target === z) setTimeout(function () { if (ZC.tap === t && ZC.s <= 1.05) zoomCerrar(); }, 330); }
+      }
+    };
+    z.addEventListener('pointerup', fin); z.addEventListener('pointercancel', fin);
+    z.addEventListener('wheel', function (e) { e.preventDefault(); zoomEn(ZC.s * (e.deltaY < 0 ? 1.2 : 1 / 1.2), e.clientX, e.clientY); }, { passive: false });
+    I.addEventListener('load', function () { if (ZC.s <= 1.05) zoomReset(); else zoomAplicar(); });
+    document.addEventListener('keydown', function (e) { if (!zq('#zoomC.on')) return; e.stopImmediatePropagation(); if (e.key === 'Escape') zoomCerrar(); if (e.key === '+' || e.key === '=') zoomPaso(1.5); if (e.key === '-') zoomPaso(1 / 1.5); if (e.key === '0') zoomReset(); }, true);
+  }
+  var I = zq('#zoomI'); I.src = src; zq('#zoomA').href = src;
+  z.classList.add('on'); zoomReset();
+}
+function zoomCerrar() { var z = zq('#zoomC'); if (z) z.classList.remove('on'); ZC.p = {}; }
+function zoomAplicar() {
+  var I = zq('#zoomI'); if (!I) return;
+  var w = I.offsetWidth, h = I.offsetHeight;
+  if (ZC.s <= 1) { ZC.s = 1; ZC.x = 0; ZC.y = 0; }
+  else { var mx = Math.max(0, (w * ZC.s - innerWidth) / 2 + 40), my = Math.max(0, (h * ZC.s - innerHeight) / 2 + 40); ZC.x = Math.min(mx, Math.max(-mx, ZC.x)); ZC.y = Math.min(my, Math.max(-my, ZC.y)); }
+  I.style.transform = 'translate(' + (-w * ZC.s / 2 + ZC.x) + 'px,' + (-h * ZC.s / 2 + ZC.y) + 'px) scale(' + ZC.s + ')';
+}
+function zoomReset() { ZC.s = 1; ZC.x = 0; ZC.y = 0; zoomAplicar(); }
+function zoomEn(ns, cx, cy) { ns = Math.min(8, Math.max(1, ns)); var ox = cx - innerWidth / 2 - ZC.x, oy = cy - innerHeight / 2 - ZC.y, k = ns / ZC.s; ZC.x -= ox * (k - 1); ZC.y -= oy * (k - 1); ZC.s = ns; zoomAplicar(); }
+function zoomPaso(f) { zoomEn(ZC.s * f, innerWidth / 2, innerHeight / 2); }
+function zoomPuntos() { return Object.keys(ZC.p).map(function (k) { return ZC.p[k]; }); }
+function zoomInicioGesto() { var P = zoomPuntos(); if (!P.length) { ZC.m0 = null; return; }
+  var cx = P.reduce(function (a, p) { return a + p.x; }, 0) / P.length, cy = P.reduce(function (a, p) { return a + p.y; }, 0) / P.length;
+  ZC.m0 = { cx: cx, cy: cy, x: ZC.x, y: ZC.y, s: ZC.s, d: P.length > 1 ? Math.hypot(P[0].x - P[1].x, P[0].y - P[1].y) : 0 }; }
+function zoomMover() { var P = zoomPuntos(), m = ZC.m0; if (!m || !P.length) return;
+  var cx = P.reduce(function (a, p) { return a + p.x; }, 0) / P.length, cy = P.reduce(function (a, p) { return a + p.y; }, 0) / P.length;
+  if (P.length > 1 && m.d) { var ns = Math.min(8, Math.max(1, m.s * Math.hypot(P[0].x - P[1].x, P[0].y - P[1].y) / m.d)), k = ns / m.s;
+    var ox = m.cx - innerWidth / 2 - m.x, oy = m.cy - innerHeight / 2 - m.y;
+    ZC.s = ns; ZC.x = m.x - ox * (k - 1) + (cx - m.cx); ZC.y = m.y - oy * (k - 1) + (cy - m.cy); }
+  else if (ZC.s > 1) { ZC.x = m.x + cx - m.cx; ZC.y = m.y + cy - m.cy; }
+  zoomAplicar(); }
+</script>
+<script>
+/* ================= 🏷️ Etiquetas de rutas y 🔗 varios enlaces ================= */
+const ETQ_BASE = ['Solo', 'Con el club', 'Con amigos', 'En familia', 'Monte', 'Montaña', 'Playa', 'Río', 'Pueblo', 'Nocturna', 'Larga', 'Corta', 'Con niños', 'Para el calor'];
+function etqDe(r) { return String(r.etiquetas || '').split(',').map(x => x.trim()).filter(Boolean); }
+function etqTodas() {
+  const cuenta = {};
+  D.Rutas.forEach(r => etqDe(r).forEach(t => cuenta[t] = (cuenta[t] || 0) + 1));
+  const L = Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a] || a.localeCompare(b));
+  ETQ_BASE.forEach(t => { if (L.indexOf(t) < 0) L.push(t); });
+  return { L, cuenta };
+}
+/* En el formulario: tocar para marcar/desmarcar, o escribir una nueva */
+function pintarEtq() {
+  const { L } = etqTodas(); FORM.etq.forEach(t => { if (L.indexOf(t) < 0) L.unshift(t); });
+  $('#etq_box').innerHTML = `<div class="row">${L.map(t => `<button type="button" class="chip etq ${FORM.etq.has(t) ? 'on' : ''}" data-t="${esc(t)}" onclick="etqToggle(this.dataset.t)">${FORM.etq.has(t) ? '✓ ' : ''}${esc(t)}</button>`).join('')}</div>`;
+}
+function etqToggle(t) { FORM.etq.has(t) ? FORM.etq.delete(t) : FORM.etq.add(t); pintarEtq(); }
+function etqNueva() {
+  const i = $('#etq_nueva'); let v = i.value.trim(); if (!v) return;
+  v = v.charAt(0).toUpperCase() + v.slice(1);
+  const ya = etqTodas().L.find(t => t.toLowerCase() === v.toLowerCase()); FORM.etq.add(ya || v); i.value = ''; pintarEtq(); i.focus();
+}
+/* Filtros combinables en la lista de rutas */
+function etqFiltro(t) { FETQ.has(t) ? FETQ.delete(t) : FETQ.add(t); render(); }
+function filtrosEtq(n) {
+  const { L, cuenta } = etqTodas(); const usadas = L.filter(t => cuenta[t]);
+  const zonas = [...new Set(D.Rutas.map(r => String(r.zona || '').trim()).filter(Boolean))].sort();
+  const activos = FETQ.size + (ZRUTA ? 1 : 0) + (PRUTA ? 1 : 0);
+  let h = '';
+  if (usadas.length) h += `<div class="mut" style="margin:2px 2px 4px">🏷️ Etiquetas (puedes combinar varias)</div><div class="fetq">${usadas.map(t => `<button class="chip etq ${FETQ.has(t) ? 'on' : ''}" data-t="${esc(t)}" onclick="etqFiltro(this.dataset.t)">${FETQ.has(t) ? '✓ ' : ''}${esc(t)}<span class="n">${cuenta[t]}</span></button>`).join('')}</div>`;
+  if (zonas.length) h += `<div class="row" style="margin-bottom:10px;flex-wrap:nowrap"><select onchange="ZRUTA=this.value;render()" style="flex:1"><option value="">📍 Cualquier zona</option>${zonas.map(z => `<option ${ZRUTA === z ? 'selected' : ''}>${esc(z)}</option>`).join('')}</select>${usadas.length ? `<button class="btn sm sec" onclick="gestionEtq()">⚙️ Etiquetas</button>` : ''}</div>`;
+  else if (usadas.length) h += `<div class="row" style="margin-bottom:10px"><button class="btn sm sec" onclick="gestionEtq()">⚙️ Etiquetas</button></div>`;
+  if (activos) h += `<div class="row sp" style="margin-bottom:10px"><b>${n} ruta${n === 1 ? '' : 's'}</b><button class="btn sm sec" onclick="FETQ=new Set();ZRUTA='';PRUTA='';render()">✕ Quitar filtros (${activos})</button></div>`;
+  return h;
+}
+/* Renombrar o borrar una etiqueta en todas las rutas */
+function gestionEtq() {
+  const { L, cuenta } = etqTodas();
+  $('#modal').innerHTML = `<div class="ov" onclick="if(event.target===this)cerrar()"><div class="modal"><h2 style="margin:0 0 8px">⚙️ Etiquetas de rutas</h2>
+    ${L.filter(t => cuenta[t]).map(t => `<div class="item" style="cursor:default"><span class="grow">🏷️ ${esc(t)} <span class="mut">${cuenta[t]}</span></span><button class="btn sm sec" data-t="${esc(t)}" onclick="etqRenombrar(this.dataset.t)">✏️</button><button class="btn sm sec" data-t="${esc(t)}" onclick="etqBorrar(this.dataset.t,this)">🗑</button></div>`).join('')}
+    <p class="mut">Las etiquetas nuevas se crean al editar una ruta. Al renombrar o borrar se cambia en todas las rutas.</p>
+    <div class="row" style="justify-content:flex-end"><button class="btn sec" onclick="cerrar()">Cerrar</button></div></div></div>`;
+}
+async function etqCambiar(vieja, nueva) {
+  const lote = D.Rutas.filter(r => etqDe(r).indexOf(vieja) >= 0).map(r => {
+    const e = etqDe(r).map(t => t === vieja ? nueva : t).filter(Boolean);
+    return { id: r.id, etiquetas: [...new Set(e)].join(', ') };
+  });
+  if (!lote.length) return;
+  toast('Guardando…'); await api('guardarLote', 'Rutas', lote);
+  if (FETQ.has(vieja)) { FETQ.delete(vieja); if (nueva) FETQ.add(nueva); }
+  await recargar(); gestionEtq(); toast('Hecho ✅');
+}
+function etqRenombrar(t) { const n = (prompt('Nuevo nombre para «' + t + '»', t) || '').trim(); if (n && n !== t) etqCambiar(t, n); }
+function etqBorrar(t, b) { if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = '¿Borrar?'; return; } etqCambiar(t, ''); }
+
+/* Enlaces: varios por ruta o actividad, cada uno con su plataforma */
+const PLAT = [['komoot', '🗺️', 'Komoot'], ['strava', '🟠', 'Strava'], ['wikiloc', '🧭', 'Wikiloc'], ['garmin', '⌚', 'Garmin'], ['ridewithgps', '🚴', 'RideWithGPS'], ['alltrails', '🥾', 'AllTrails'], ['trailforks', '🌲', 'Trailforks'], ['youtube', '▶️', 'YouTube'], ['youtu.be', '▶️', 'YouTube'], ['instagram', '📸', 'Instagram'], ['google.com/maps', '📍', 'Maps'], ['maps.app', '📍', 'Maps'], ['drive.google', '📁', 'Drive']];
+function enlacesDe(txt) {
+  return String(txt || '').split(/[\n\s]+/).map(x => x.trim()).filter(Boolean).map(u => {
+    const url = /^https?:/i.test(u) ? u : 'https:\/\/' + u;
+    const p = PLAT.find(x => url.toLowerCase().indexOf(x[0]) >= 0);
+    const host = (url.match(/^https?:\/\/(?:www\.)?([^\/?#]+)/i) || [])[1] || 'Enlace';
+    return { u: url, ic: p ? p[1] : '🔗', n: p ? p[2] : host };
+  });
+}
+function pintarEnl() {
+  $('#enl_box').innerHTML = FORM.enl.map((u, i) => { const e = u ? enlacesDe(u)[0] : null;
+    return `<div class="enlrow"><span class="ic">${e ? e.ic : '🔗'}</span><input value="${esc(u)}" placeholder="Pega el enlace (Komoot, Strava, Wikiloc…)" oninput="FORM.enl[${i}]=this.value;const e=this.value.trim()?enlacesDe(this.value)[0]:null;this.previousElementSibling.textContent=e?e.ic:'\ud83d\udd17'"><button type="button" class="x" title="Quitar" onclick="FORM.enl.splice(${i},1);if(!FORM.enl.length)FORM.enl=[''];pintarEnl()">✕</button></div>`; }).join('') +
+    `<button type="button" class="btn sm sec" onclick="FORM.enl.push('');pintarEnl();const l=document.querySelectorAll('#enl_box input');l[l.length-1].focus()">+ Otro enlace</button>`;
+}
+</script>
+</body>
+</html>
