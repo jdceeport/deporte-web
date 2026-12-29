@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<script>/*build:1797361821*/(function(){try{var B="1797361821";fetch(location.pathname,{cache:"no-cache"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/\/\*build:(\d+)\*\//);if(m&&m[1]!==B&&sessionStorage.getItem("dep_rec")!==m[1]){sessionStorage.setItem("dep_rec",m[1]);location.reload()}}).catch(function(){})}catch(e){}})();</script>
+<script>/*build:1798555564*/(function(){try{var B="1798555564";if("serviceWorker" in navigator)return;fetch(location.pathname,{cache:"no-cache"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/\/\*build:(\d+)\*\//);if(m&&m[1]!==B&&sessionStorage.getItem("dep_rec")!==m[1]){sessionStorage.setItem("dep_rec",m[1]);location.reload()}}).catch(function(){})}catch(e){}})();</script>
 <meta charset="utf-8">
 <title>Deporte</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
@@ -13,10 +13,11 @@
 .entrada h1{margin:0;font-size:24px;color:#1c1c1e}.entrada p{margin:0;color:#6b6b70;max-width:340px;line-height:1.5}
 .entrada .google{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e7e7e2;border-radius:12px;padding:12px 20px;font-weight:600;font-size:15px;box-shadow:0 2px 8px #0001;cursor:pointer;color:#1c1c1e}
 .entrada .sec{background:none;border:1px solid #e7e7e2;border-radius:10px;padding:8px 14px;cursor:pointer}
+#redbar{display:none;max-width:900px;margin:0 auto 6px;border-radius:10px;background:#fff4d6;color:#6b4e00;font-size:13px;line-height:1.35;padding:6px 12px;text-align:center;cursor:pointer}#redbar.on{display:block}
 </style>
 <script src="supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"></script>
-<script src="servidor.js?v=b951e508"></script>
-<script src="arranque.js?v=b951e508"></script>
+<script src="servidor.js?v=d8be1057"></script>
+<script src="arranque.js?v=d8be1057"></script>
 <style>
 :root{--bg:#f5f5f2;--card:#fff;--tx:#1c1c1e;--mut:#6b6b70;--bd:#e7e7e2;--ac:#10b981;--da:#ef4444;--dk:#1c1c1e}
 *{box-sizing:border-box}
@@ -128,7 +129,6 @@ let SAL = { bici: null, fase: 'mant' };
 let G = null;
 let R = null;
 let CH = {};
-let pendCH = null;
 
 const TABS = [['inicio','\ud83c\udfe0','Inicio'],['mtb','\ud83d\udeb5','MTB'],['caminar','\ud83d\udeb6','Caminar'],['gymfuera','\ud83c\udfcb\ufe0f','Gym fuera'],['gymcasa','\ud83d\udcaa','Gym en casa'],['rutas','\ud83d\uddfa\ufe0f','Rutas'],['club','\ud83d\udc65','Club'],['bicis','\ud83d\udeb2','Bicis'],['talleres','\ud83d\udd27','Talleres']];
 const DEP = { mtb:'\ud83d\udeb5 MTB', caminar:'\ud83d\udeb6 Caminar', gymfuera:'\ud83c\udfcb\ufe0f Gym fuera', gymcasa:'\ud83d\udcaa Gym en casa' };
@@ -144,9 +144,20 @@ const FASE_DESC = {
  
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const num = v => { if (v === '' || v == null) return ''; const n = Number(String(v).replace(',', '.')); return isNaN(n) ? '' : n; };
+/* Entiende los números como se escriben aquí: 12,5 · 1.200 · 1.234,56 · 40 km. Si no lo entiende devuelve '' */
+const num = v => {
+  if (typeof v === 'number') return isFinite(v) ? v : '';
+  let t = String(v == null ? '' : v).trim().replace(/\s*(km|kg|min|bar|m|€)\.?$/i, '').replace(/\s/g, '');
+  if (!/^[-+]?[\d.,]*\d[.,]?$/.test(t)) return '';
+  const c = t.lastIndexOf(','), p = t.lastIndexOf('.');
+  if (c >= 0 && p >= 0) t = c > p ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+  else if (c >= 0) t = t.replace(',', '.');
+  else if (/^[-+]?[1-9]\d{0,2}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+  const n = Number(t); return isNaN(n) ? '' : n;
+};
 const n0 = v => Number(num(v)) || 0;
-const fnum = v => (v === '' || v == null) ? '' : String(Math.round(Number(v) * 100) / 100).replace('.', ',');
+const fnum = v => { if (v === '' || v == null) return ''; const n = num(v); return n === '' ? String(v) : String(Math.round(n * 100) / 100).replace('.', ','); };
+const norm = t => String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();     // para buscar sin acentos
 const ff = f => f ? String(f).split('-').reverse().join('/') : '';
 const ffc = f => f ? String(f).split('-').reverse().slice(0, 2).join('/') : '';
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -161,21 +172,42 @@ const optsTalleres = () => [['', '\u2014']].concat(D.Talleres.map(t => [t.id, t.
 
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 2200); }
 function err(e) { toast('\u26a0\ufe0f ' + (e && e.message ? e.message : e)); }
-function api(fn, ...args) { return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(e => { err(e); rej(e); })[fn](...args)); }
-function recargar() { return api('getData').then(d => { D = d; prepararCH(); render(); }); }
-async function guardar(hoja, obj, msg) { await api('guardar', hoja, obj); toast(msg || 'Guardado \u2705'); await recargar(); }
+function api(fn, ...args) { return SERVIDOR.llamar(fn, args).catch(e => { err(e); throw e; }); }
+function recargar() { return api('getData').then(d => { ponDatos(d); render(); }); }
+/* Los datos nuevos, y con ellos los índices que evitan recorrer todas las salidas y series en cada línea que se pinta */
+let IX = null;
+function ponDatos(d) {
+  D = d;
+  const ix = { ses: new Map(), porRuta: new Map(), kmBici: {}, serSes: new Map(), serEj: new Map(), fechas: new Map(), ejs: new Set() };
+  const mete = (m, k, x) => { const a = m.get(k); if (a) a.push(x); else m.set(k, [x]); };
+  D.Sesiones.forEach(s => { ix.ses.set(s.id, s); if (s.ruta_id) mete(ix.porRuta, s.ruta_id, s); if (s.deporte === 'mtb' && s.bici_id) ix.kmBici[s.bici_id] = (ix.kmBici[s.bici_id] || 0) + n0(s.km); });
+  D.Series.forEach(s => { if (!ix.ses.has(s.sesion_id)) return; mete(ix.serSes, s.sesion_id, s); if (s.ejercicio) { ix.ejs.add(s.ejercicio); mete(ix.serEj, String(s.ejercicio).trim().toLowerCase(), s); } });
+  D.Rutinas.forEach(r => parseEj(r.ejercicios).forEach(e => e.n && ix.ejs.add(String(e.n))));
+  const primera = !IX; IX = ix; prepararCH();
+  if (primera && !G) G = leeBorrador();                 // solo al abrir: si no, un entreno recién guardado volvería a salir «a medias»
+}
+const salidasDe = id => IX.porRuta.get(id) || [];
+/* Listas largas: primero lo más reciente y un botón para ver el resto */
+let LIM = {};
+function lista(clave, arr, linea, tope) {
+  const n = LIM[clave] || tope || 60;
+  return arr.slice(0, n).map(linea).join('') + (arr.length > n ? '<button class="btn sec" style="width:100%;margin:8px 0" onclick="LIM[\'' + clave + '\']=' + (n + 200) + ';render()">Ver más (quedan ' + (arr.length - n) + ')</button>' : '');
+}
+/* Al editar solo se manda lo que se ha tocado en el formulario: así no se pisa lo que haya cambiado otro aparato mientras tanto */
+function tocado(o) { const i = o.__igual; if (!i) return o; const x = {}; Object.keys(o).forEach(k => { if (!(k in i) || i[k] !== o[k]) x[k] = o[k]; }); return x; }
+async function guardar(hoja, obj, msg) { await api('guardar', hoja, tocado(obj)); toast(msg || 'Guardado \u2705'); await recargar(); }
 async function borrar(hoja, id) { await api('borrar', hoja, id); toast('Borrado'); await recargar(); }
-function ir(v) { vista = v; SUB.bici = null; SUB.sec = 'bicis'; G = null; window.scrollTo(0, 0); render(); }
+function ir(v) { vista = v; SUB.bici = null; SUB.sec = 'bicis'; if (!gymTocado()) G = null; window.scrollTo(0, 0); render(); }
 
 function kmBici(b) {
   if (!b) return 0;
-  return n0(b.km_inicial) + D.Sesiones.filter(s => s.deporte === 'mtb' && s.bici_id === b.id).reduce((a, s) => a + n0(s.km), 0);
+  return n0(b.km_inicial) + (IX.kmBici[b.id] || 0);
 }
 
 function estadoPlan(p) {
   const km = kmBici(bici(p.bici_id));
   const prox = p.proxima_fecha || ((p.ultima_fecha && p.cada_dias) ? addDias(p.ultima_fecha, n0(p.cada_dias)) : '');
-  const proxKm = (p.cada_km !== '' && p.ultimo_km !== '' && p.ultimo_km != null) ? n0(p.ultimo_km) + n0(p.cada_km) : null;
+  const proxKm = (n0(p.cada_km) > 0 && p.ultimo_km !== '' && p.ultimo_km != null) ? n0(p.ultimo_km) + n0(p.cada_km) : null;
   const dias = prox ? diasEntre(D.hoy, prox) : null;
   const faltaKm = proxKm != null ? proxKm - km : null;
   let st = 'ok';
@@ -196,10 +228,11 @@ function tagPlan(e) {
 let FORM = null;
 function formulario(tit, campos, val, ok, del) {
   val = val || {};
-  FORM = { campos, ok, del, val, conf: false };
+  FORM = { campos, ok, del, val, conf: false, espera: 0 };
   let h = `<div class="ov" onclick="if(event.target===this)cerrar()"><div class="modal"><h2 style="margin:0 0 4px">${esc(tit)}</h2><div class="grid2">`;
   campos.forEach(c => {
-    let v = val[c.k] != null && val[c.k] !== '' ? val[c.k] : (c.d != null ? c.d : '');
+    /* Los valores de partida (hoy, los km de la bici…) son para lo nuevo: en algo ya guardado, lo que está vacío se enseña vacío */
+    let v = val[c.k] != null && val[c.k] !== '' ? val[c.k] : (c.d != null && !val.id ? c.d : '');
     if (c.t === 'number') v = fnum(v);
     const full = (c.full || c.t === 'textarea') ? ' style="grid-column:1/-1"' : '';
     h += `<div${full}><label class="f">${esc(c.l)}</label>`;
@@ -208,7 +241,7 @@ function formulario(tit, campos, val, ok, del) {
     else if (c.t === 'foto') { FORM.foto = null; FORM.fotoK = c.k; h += dZona(val); }
     else if (c.t === 'etq') { FORM.etq = new Set(String(v || '').split(',').map(x => x.trim()).filter(Boolean)); FORM.etqK = c.k; h += `<div id="etq_box"></div><div class="row" style="margin-top:6px;flex-wrap:nowrap"><input id="etq_nueva" placeholder="Otra etiqueta: Letur, nocturna, con Alba\u2026" onkeydown="if(event.key==='Enter'){event.preventDefault();etqNueva()}"><button class="btn sm sec" type="button" onclick="etqNueva()">+</button></div>`; }
     else if (c.t === 'enlaces') { FORM.enl = enlacesDe(v).map(e => e.u); if (!FORM.enl.length) FORM.enl = ['']; FORM.enlK = c.k; h += `<div id="enl_box"></div>`; }
-    else if (c.t === 'select') h += `<select id="f_${c.k}" ${c.onch ? `onchange="${c.onch}"` : ''}>${c.o.map(o => `<option value="${esc(o[0])}"${String(o[0]) === String(v) ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
+    else if (c.t === 'select') { const op = opciones(c, v, val); h += `<select id="f_${c.k}" ${c.onch ? `onchange="${c.onch}"` : ''}>${op.map(o => `<option value="${esc(o[0])}"${String(o[0]) === String(v) ? ' selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`; }
     else if (c.t === 'textarea') h += `<textarea id="f_${c.k}" rows="3">${esc(v)}</textarea>`;
     else h += `<input id="f_${c.k}" type="${c.t === 'date' ? 'date' : 'text'}" ${c.t === 'number' ? 'inputmode="decimal"' : ''} value="${esc(v)}" ${c.list ? 'list="dlf_' + c.k + '"' : ''} ${c.ph ? 'placeholder="' + esc(c.ph) + '"' : ''}>` +
       (c.list ? `<datalist id="dlf_${c.k}">${c.list.map(x => `<option value="${esc(x)}">`).join('')}</datalist>` : '');
@@ -219,6 +252,28 @@ function formulario(tit, campos, val, ok, del) {
   if (FORM.chipsK) pintarChips();
   if (FORM.etqK) pintarEtq();
   if (FORM.enlK) pintarEnl();
+  const ini = leeForm(FORM); FORM.ini = ini && ini.o;
+}
+/* Si lo que tenía guardado ya no está entre las opciones (una bici o un taller borrados), se añade: si no, al guardar se cambiaría solo por la primera */
+function opciones(c, v, val) {
+  if (!val.id || c.o.some(o => String(o[0]) === String(v))) return c.o;
+  if (v === '') return c.k === 'bici_id' ? [['', '— Sin bici']].concat(c.o) : c.o;
+  return [[v, { bici_id: '(bici borrada)', taller_id: '(taller borrado)', ruta_id: '(ruta borrada)' }[c.k] || v]].concat(c.o);
+}
+/* Lo que hay escrito en el formulario: { o: valores } o { falta | raro: campo } */
+function leeForm(F) {
+  const o = {}, r = { o };
+  for (const c of F.campos) {
+    let v;
+    if (c.t === 'chips') v = [...F.sel].join(', ');
+    else if (c.t === 'etq') v = [...F.etq].join(', ');
+    else if (c.t === 'enlaces') v = F.enl.map(x => String(x).trim()).filter(Boolean).join('\n');
+    else if (c.t === 'file' || c.t === 'foto') continue;
+    else { v = $('#f_' + c.k).value.trim(); if (c.t === 'number' && v !== '') { const n = num(v); if (n === '' && !r.raro) r.raro = c; v = n; } }
+    if (c.req && v === '' && !r.falta) r.falta = c;
+    o[c.k] = v;
+  }
+  return r;
 }
 
 /* Selector r\u00e1pido de compa\u00f1eros */
@@ -238,34 +293,22 @@ function pintarChips() {
 }
 function chipToggle(n) { FORM.sel.has(n) ? FORM.sel.delete(n) : FORM.sel.add(n); pintarChips(); }
 function chipNuevo(k) {
-  const i = $('#nuevo_' + k); const n = i.value.trim(); if (!n) return;
-  FORM.sel.add(n); FORM.nuevos = (FORM.nuevos || []).concat(n); i.value = ''; pintarChips();
-}
-
-/* Foto: se reduce en el m\u00f3vil (grande para Drive + miniatura para la lista) */
-function leerFoto(inp) {
-  const f = inp.files[0]; if (!f) return;
-  $('#fotoinfo').textContent = 'Preparando foto\u2026';
-  const img = new Image();
-  img.onload = () => {
-    const red = (max, q) => { const k = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q); };
-    const mini = red(240, 0.7);
-    FORM.foto = { b64: red(1600, 0.82).split(',')[1], mini };
-    FORM.quitarFoto = false;
-    $('#fotoinfo').innerHTML = `<img src="${mini}" style="max-width:140px;border-radius:10px;display:block;margin:6px 0">Lista para subir al guardar`;
-    URL.revokeObjectURL(img.src);
-  };
-  img.onerror = () => { $('#fotoinfo').textContent = 'No he podido leer esa imagen'; };
-  img.src = URL.createObjectURL(f);
+  const i = $('#nuevo_' + k); if (!i) return;
+  const L = i.value.split(',').map(x => x.trim()).filter(Boolean); if (!L.length) return;
+  const todos = personasOrdenadas();
+  L.forEach(t => { const ya = todos.find(x => norm(x) === norm(t)); if (ya) { FORM.sel.add(ya); return; } FORM.sel.add(t); FORM.nuevos = (FORM.nuevos || []).concat(t); });
+  i.value = ''; pintarChips();
 }
 
 /* Lectura de fichero de track */
 function leerFichero(inp) {
-  const f = inp.files[0]; if (!f) return;
-  const r = new FileReader();
+  const f = inp.files[0], F = FORM; if (!f || !F) return;
+  const r = new FileReader(); F.espera++;
+  r.onerror = () => { F.espera--; if (FORM === F) $('#finfo').textContent = 'No he podido leer ese archivo'; };
   r.onload = () => {
+    F.espera--; if (FORM !== F) return;                  // se ha cerrado el formulario mientras se leía
     const b64 = String(r.result).split(',')[1];
-    FORM.file = { nombre: f.name, b64, mime: f.type || 'application/octet-stream' };
+    F.quitarTrack = false; F.file = { nombre: f.name, b64, mime: f.type || 'application/octet-stream' };
     let info = '\ud83d\udccd ' + esc(f.name) + ' listo para subir';
     if (/\.gpx$/i.test(f.name)) {
       try {
@@ -288,56 +331,62 @@ function leerFichero(inp) {
 }
 
 async function formOk() {
-  const o = {};
-  for (const c of FORM.campos) {
-    let v;
-    if (c.t === 'chips') v = [...FORM.sel].join(', ');
-    else if (c.t === 'etq') v = [...FORM.etq].join(', ');
-    else if (c.t === 'enlaces') v = FORM.enl.map(x => String(x).trim()).filter(Boolean).join('\n');
-    else if (c.t === 'file' || c.t === 'foto') continue;
-    else { v = $('#f_' + c.k).value.trim(); if (c.t === 'number') v = num(v); }
-    if (c.req && v === '') { toast('Falta: ' + c.l); return; }
-    o[c.k] = v;
-  }
-  if (FORM.val.id) o.id = FORM.val.id;
-  const F = FORM; cerrar();
+  const F = FORM; if (!F || F.guardando) return;
+  if (F.espera) { F.auto = false; toast('Espera un momento: el archivo aún se está preparando'); return; }
+  if (F.chipsK) chipNuevo(F.chipsK);                     // lo escrito sin pulsar «+» también cuenta
+  if (F.etqK && $('#etq_nueva').value.trim()) etqNueva();
+  const l = leeForm(F), o = l.o;
+  if (l.raro) { toast('No entiendo el número de «' + l.raro.l + '»'); $('#f_' + l.raro.k).focus(); return; }
+  if (l.falta) { toast('Falta: ' + l.falta.l); return; }
+  if (F.val.id) { o.id = F.val.id; Object.defineProperty(o, '__igual', { value: F.ini || {} }); }
   if (F.quitarTrack) { o.track_id = ''; o.track_url = ''; }
   if (F.quitarFoto) { o.foto_id = ''; o.foto_url = ''; o.mini = ''; }
   if (F.fotoLista) { o.foto_id = F.fotoLista.id; o.foto_url = F.fotoLista.url; o.mini = F.fotoLista.mini; }
-  if (F.foto) {
-    toast('Subiendo foto\u2026');
-    try { const r = await api('subirFoto', o.nombre || o.titulo || F.nombreFoto || 'foto', F.foto.b64); o.foto_id = r.id; o.foto_url = r.url; o.mini = F.foto.mini; }
-    catch (e) { return; }
-  }
-  if (F.file) {
-    toast('Subiendo track\u2026');
-    try { const r = await api('subirTrack', F.file.nombre, F.file.b64, F.file.mime); o.track_id = r.id; o.track_url = r.url; }
-    catch (e) { return; }
-  }
-  if (F.nuevos && F.nuevos.length) {
-    const existentes = D.Personas.map(p => p.nombre.toLowerCase());
-    const alta = F.nuevos.filter(n => (o.companeros || o.companeros_prog) && (o.companeros || o.companeros_prog).indexOf(n) >= 0 && existentes.indexOf(n.toLowerCase()) < 0).map(n => ({ nombre: n, del_club: 'si', activo: 'si' }));
-    if (alta.length) await api('guardarLote', 'Personas', alta);
-  }
-  F.ok(o);
+  F.guardando = true;                                    // el formulario no se cierra hasta que está guardado: si algo falla, no se pierde lo escrito
+  try {
+    if (F.foto) {
+      
+      const r = await api('subirFoto', o.nombre || o.titulo || F.nombreFoto || 'foto', F.foto.b64); o.foto_id = r.id; o.foto_url = r.url; o.mini = F.foto.mini;
+    }
+    if (F.file) {
+      
+      const r = await api('subirTrack', F.file.nombre, F.file.b64, F.file.mime); o.track_id = r.id; o.track_url = r.url;
+    }
+    if (F.nuevos && F.nuevos.length) {
+      const hay = D.Personas.map(p => norm(p.nombre));
+      const alta = [...new Set(F.nuevos)].filter(n => F.sel.has(n) && hay.indexOf(norm(n)) < 0).map(n => ({ nombre: n, del_club: 'si', activo: 'si' }));
+      if (alta.length) { await api('guardarLote', 'Personas', alta); F.nuevos = []; }
+    }
+    await F.ok(o);
+    if (FORM === F) cerrar();
+  } catch (e) { console.error(e); }
+  F.guardando = false;
 }
 function formBorrar() {
   if (!FORM.conf) { FORM.conf = true; $('#bdel').textContent = '\u00bfSeguro? Toca otra vez'; return; }
   const f = FORM.del; cerrar(); f();
 }
-function cerrar() { $('#modal').innerHTML = ''; }
+function cerrar() { FORM = null; $('#modal').innerHTML = ''; }
 
 /* ================= Render ================= */
 function render() {
   $('#tabs').innerHTML = TABS.map(t => `<button class="chip ${vista === t[0] || (vista === 'salida' && t[0] === 'mtb') ? 'on' : ''}" onclick="ir('${t[0]}')">${t[1]} ${t[2]}</button>`).join('');
   if (!D) return;
-  const ejs = new Set();
-  D.Rutinas.forEach(r => parseEj(r.ejercicios).forEach(e => e.n && ejs.add(e.n)));
-  D.Series.forEach(s => s.ejercicio && ejs.add(s.ejercicio));
-  $('#dlEj').innerHTML = [...ejs].sort().map(x => `<option value="${esc(x)}">`).join('');
+  const dl = $('#dlEj');
+  if (vista.startsWith('gym') && dl._ix !== IX) { dl._ix = IX; dl.innerHTML = [...IX.ejs].sort().map(x => `<option value="${esc(x)}">`).join(''); }
   const V = { inicio: vInicio, salida: vSalida, mtb: () => vDeporte('mtb'), caminar: () => vDeporte('caminar'),
     gymfuera: () => vGym('gymfuera'), gymcasa: () => vGym('gymcasa'), bicis: vBicis, talleres: vTalleres, rutas: vRutas, club: vClub };
   $('#main').innerHTML = V[vista]();
+  guardaBorrador();
+}
+/* Al buscar se repinta la lista sin perder el cursor (y solo si sigues en la misma pantalla) */
+function trasBuscar(inp) {
+  const v = vista, sec = SUB.sec; clearTimeout(window._br);
+  window._br = setTimeout(() => {
+    if (vista !== v || SUB.sec !== sec) return;
+    const p = document.activeElement === inp ? inp.selectionStart : null;
+    render(); const i = $('#main input'); if (i && p !== null) { i.focus({ preventScroll: true }); i.setSelectionRange(p, p); }
+  }, 250);
 }
 
 /* ---------- Inicio ---------- */
@@ -346,6 +395,7 @@ function vInicio() {
   const delMes = D.Sesiones.filter(s => String(s.fecha).slice(0, 7) === mes);
   const kmM = dep => delMes.filter(s => s.deporte === dep).reduce((a, s) => a + n0(s.km), 0);
   let h = `<button class="btn big ac" onclick="nuevaSalida()">\ud83d\udeb5 Nueva salida en bici (checklist)</button>`;
+  if (gymTocado()) h += `<button class="btn big sec" onclick="ir(G.dep)">💪 Seguir con el entreno a medias: ${esc(G.sesion.titulo)}</button>`;
   h += `<div class="stats">
     <div class="stat"><b>${delMes.filter(s => s.deporte === 'mtb').length}</b><span>salidas MTB</span></div>
     <div class="stat"><b>${fnum(kmM('mtb')) || 0}</b><span>km MTB</span></div>
@@ -360,9 +410,10 @@ function vInicio() {
       ${r.restaurante ? `<div class="mut" style="margin-top:3px">\ud83c\udf7d\ufe0f Comida en ${esc(r.restaurante)}${r.rest_tel ? ` \u00b7 <a href="tel:${esc(String(r.rest_tel).replace(/\s/g, ''))}" onclick="event.stopPropagation()">\ud83d\udcde reservar</a>` : ''}</div>` : ''}
       <div style="margin-top:8px"><button class="btn sm ${r.fecha_prog && r.fecha_prog > D.hoy ? 'sec' : 'ac'}" title="Cuando la hagas, ap\u00fantala aqu\u00ed" onclick="event.stopPropagation();hacerRuta('${r.id}')">\u2714 Marcar como hecha</button></div></div>${r.mini ? `<div class="rfoto med">${fotoMini('Rutas', r, '\ud83d\udcf7')}</div>` : ''}</div>`).join('')}</div>`;
 
-  const avisos = D.Plan.filter(p => p.activo !== 'no').map(p => ({ p, e: estadoPlan(p) })).filter(x => x.e.st === 'vencido' || x.e.st === 'pronto')
+  const hayBici = x => !x.bici_id || !!bici(x.bici_id);          // lo de una bici borrada no se avisa
+  const avisos = D.Plan.filter(p => p.activo !== 'no' && hayBici(p)).map(p => ({ p, e: estadoPlan(p) })).filter(x => x.e.st === 'vencido' || x.e.st === 'pronto')
     .sort((a, b) => (a.e.st === 'vencido' ? 0 : 1) - (b.e.st === 'vencido' ? 0 : 1));
-  const pend = D.Mantenimientos.filter(m => m.estado === 'pendiente');
+  const pend = D.Mantenimientos.filter(m => m.estado === 'pendiente' && hayBici(m));
   h += `<div class="card"><h2>\ud83d\udee0\ufe0f Mantenimiento</h2>`;
   if (!avisos.length && !pend.length) h += `<div class="vacio">Todo al d\u00eda \u2705</div>`;
   avisos.forEach(x => h += `<div class="item" onclick="verBici('${x.p.bici_id}','mant')"><div class="grow"><div class="tit">${esc(x.p.tarea)}</div><span class="tag">${esc((bici(x.p.bici_id) || {}).nombre)}</span>${tagPlan(x.e)}</div></div>`);
@@ -378,7 +429,7 @@ function vInicio() {
 function itemSesion(s) {
   const b = s.bici_id ? bici(s.bici_id) : null;
   const gym = s.deporte === 'gymfuera' || s.deporte === 'gymcasa';
-  const nEj = gym ? new Set(D.Series.filter(x => x.sesion_id === s.id).map(x => x.ejercicio)).size : 0;
+  const nEj = gym ? new Set((IX.serSes.get(s.id) || []).map(x => x.ejercicio)).size : 0;
   const det = [s.km !== '' ? fnum(s.km) + ' km' : '', s.desnivel !== '' ? '+' + fnum(s.desnivel) + ' m' : '', hm(s.duracion_min), gym && nEj ? nEj + ' ejercicios' : ''].filter(Boolean).join(' \u00b7 ');
   const foto = gym ? (s.mini ? fotoMini('Sesiones', s, '📷') : '') : fotoMini('Sesiones', s, s.deporte === 'caminar' ? '🚶' : '📷');
   return `<div class="item" onclick="abrirSesion('${s.id}')"><div class="grow"><div class="tit">${esc(s.titulo || DEP[s.deporte])}</div>
@@ -403,17 +454,18 @@ function tagProg(r) {
 let PRUTA = '';
 const PERIODOS = [['', '\ud83d\udcc6 Cualquier fecha'], ['30', '\u00daltimo mes'], ['91', '\u00daltimo trimestre'], ['182', '\u00daltimo semestre'], ['365', '\u00daltimo a\u00f1o']];
 function fechasRuta(r) {
-  const f = D.Sesiones.filter(s => s.ruta_id === r.id && s.fecha).map(s => String(s.fecha));
+  if (IX.fechas.has(r)) return IX.fechas.get(r);
+  const f = salidasDe(r.id).filter(s => s.fecha).map(s => String(s.fecha));
   if (r.fecha_hecha) f.push(String(r.fecha_hecha));
   /* Hecha sin salida apuntada ni fecha puesta: vale la fecha a la que estaba programada */
   if (!f.length && r.estado === 'hecha' && r.fecha_prog && String(r.fecha_prog) <= D.hoy) f.push(String(r.fecha_prog));
-  return [...new Set(f)].sort().reverse();
+  const L = [...new Set(f)].sort().reverse(); IX.fechas.set(r, L); return L;
 }
 /* Quién ha ido: los marcados en la ruta + los de las salidas apuntadas con ella */
 function genteRuta(r) {
   const s = new Set();
   const add = t => String(t || '').split(',').map(x => x.trim()).filter(Boolean).forEach(n => s.add(n));
-  add(r.companeros_prog); D.Sesiones.filter(x => x.ruta_id === r.id).forEach(x => add(x.companeros));
+  add(r.companeros_prog); salidasDe(r.id).forEach(x => add(x.companeros));
   return [...s];
 }
 function listaFechas(f) { return f.slice(0, 6).map(ff).join(' \u00b7 ') + (f.length > 6 ? ' \u00b7 +' + (f.length - 6) + ' m\u00e1s' : ''); }
@@ -423,7 +475,6 @@ const catBase = r => r.categoria === 'extraordinaria' ? 'extraordinaria' : 'norm
 const esFav = r => r.favorita === 'si' || r.categoria === 'favorita';
 function tagsTipo(r) { return `<span class="tag ${catBase(r) === 'extraordinaria' ? 'p' : ''}">${CATR[catBase(r)]}</span>${esFav(r) ? '<span class="tag v">\u2764\ufe0f Favorita</span>' : ''}`; }
 function vRutas() {
-  const veces = id => D.Sesiones.filter(s => s.ruta_id === id);
   const filtros = [['todas', 'Todas'], ['pendiente', '\ud83c\udfaf Quiero hacer'], ['programada', '\ud83d\udcc5 Programadas'], ['hecha', '\u2705 Hechas'], ['normal', '\ud83d\udd39 Normales'], ['extraordinaria', '\ud83c\udf1f Extraordinarias'], ['favorita', '\u2764\ufe0f Favoritas'], ['comida', '\ud83c\udf7d\ufe0f Con comida']];
   let rs = D.Rutas.slice();
   if (FRUTA === 'pendiente' || FRUTA === 'hecha' || FRUTA === 'programada') rs = rs.filter(r => (r.estado || 'pendiente') === FRUTA);
@@ -434,8 +485,8 @@ function vRutas() {
   if (FETQ.size) rs = rs.filter(r => { const e = etqDe(r); return [...FETQ].every(t => e.indexOf(t) >= 0); });
   if (ZRUTA) rs = rs.filter(r => String(r.zona || '').trim() === ZRUTA);
   if (PRUTA) { const desde = addDias(D.hoy, -Number(PRUTA)); rs = rs.filter(r => fechasRuta(r).concat(r.fecha_prog ? [String(r.fecha_prog)] : []).some(f => f >= desde && f <= D.hoy)); }
-  const q = BRUTA.trim().toLowerCase();
-  if (q) rs = rs.filter(r => [r.nombre, r.zona, r.origen, r.notas, r.etiquetas, r.restaurante, r.rest_notas, genteRuta(r).join(' ')].join(' ').toLowerCase().indexOf(q) >= 0);
+  const q = norm(BRUTA.trim());
+  if (q) rs = rs.filter(r => [r.nombre, r.zona, r.origen, r.notas, r.etiquetas, r.restaurante, r.rest_notas, genteRuta(r).join(' ')].map(norm).join(' ').indexOf(q) >= 0);
   rs.sort((a, b) => {
     const pa = a.estado === 'programada', pb = b.estado === 'programada';
     if (pa !== pb) return pa ? -1 : 1;
@@ -443,14 +494,14 @@ function vRutas() {
     return String(fechasRuta(b)[0] || b.fecha_alta || '').localeCompare(String(fechasRuta(a)[0] || a.fecha_alta || ''));
   });
   let h = `<div class="row sp" style="margin-bottom:8px"><b>\ud83d\uddfa\ufe0f Rutas</b><button class="btn sm" onclick="formRuta()">+ Ruta</button></div>
-    <input placeholder="\ud83d\udd0d Buscar por nombre, zona, compa\u00f1eros, restaurante\u2026" value="${esc(BRUTA)}" oninput="BRUTA=this.value;clearTimeout(window._br);window._br=setTimeout(()=>{render();const i=document.querySelector('#main input');i.focus();i.setSelectionRange(i.value.length,i.value.length)},300)" style="margin-bottom:8px">
+    <input placeholder="\ud83d\udd0d Buscar por nombre, zona, compa\u00f1eros, restaurante\u2026" value="${esc(BRUTA)}" oninput="BRUTA=this.value;trasBuscar(this)" style="margin-bottom:8px">
     <div class="tabs">${[['todas', 'Todas'], ['mtb', '\ud83d\udeb5 MTB'], ['caminar', '\ud83d\udeb6 Caminar']].map(f => `<button class="chip ${TRUTA === f[0] ? 'on' : ''}" onclick="TRUTA='${f[0]}';render()">${f[1]}</button>`).join('')}</div>
     <div class="tabs">${filtros.map(f => `<button class="chip ${FRUTA === f[0] ? 'on' : ''}" onclick="FRUTA='${f[0]}';render()">${f[1]}</button>`).join('')}</div>
     <div class="tabs">${PERIODOS.map(p => `<button class="chip ${PRUTA === p[0] ? 'on' : ''}" onclick="PRUTA='${p[0]}';render()">${p[1]}</button>`).join('')}</div>` + filtrosEtq(rs.length);
   if (!rs.length) h += `<div class="card vacio">${D.Rutas.length ? 'Ninguna ruta con ese filtro.' : 'Guarda aqu\u00ed las rutas que te pasan, las que quieres hacer y las salidas especiales.'}</div>`;
-  rs.forEach(r => {
+  h += lista('rutas', rs, r => {
     const fr = fechasRuta(r);
-    h += `<div class="card rcard"><div class="grow"><h2><span style="cursor:pointer" onclick="formRuta('${r.id}')">${ICR[r.deporte] || '\ud83d\udeb5'} ${esc(r.nombre)}</span><button class="btn sm sec" onclick="formRuta('${r.id}')">\u270f\ufe0f</button></h2>
+    return `<div class="card rcard"><div class="grow"><h2><span style="cursor:pointer" onclick="formRuta('${r.id}')">${ICR[r.deporte] || '\ud83d\udeb5'} ${esc(r.nombre)}</span><button class="btn sm sec" onclick="formRuta('${r.id}')">\u270f\ufe0f</button></h2>
       ${r.estado === 'programada' ? tagProg(r) : r.estado === 'hecha' ? `<span class="tag o">\u2705 Hecha \u00b7 ${fr.length ? ff(fr[0]) : '<a href="#" onclick="event.preventDefault();formRuta(\'' + r.id + '\')">poner fecha</a>'}</span>` : `<span class="tag p">${ESTR[r.estado || 'pendiente']}</span>`}${tagsTipo(r)}
       ${r.zona ? `<span class="tag">\ud83d\udccd ${esc(r.zona)}</span>` : ''}${r.km !== '' ? `<span class="tag">${fnum(r.km)} km</span>` : ''}${r.desnivel !== '' ? `<span class="tag">+${fnum(r.desnivel)} m</span>` : ''}${r.dificultad ? `<span class="tag">${esc(r.dificultad)}</span>` : ''}
       ${etqDe(r).map(t => `<span class="tag etq ${FETQ.has(t) ? 'on' : ''}" data-t="${esc(t)}" onclick="event.stopPropagation();etqFiltro(this.dataset.t)">\ud83c\udff7\ufe0f ${esc(t)}</span>`).join('')}
@@ -460,13 +511,16 @@ function vRutas() {
       ${r.origen ? `<div class="mut" style="margin-top:4px">Me la pas\u00f3: ${esc(r.origen)}</div>` : ''}
       ${fr.length ? `<div class="mut" style="margin-top:4px">\ud83d\udcc6 ${fr.length === 1 ? 'Hecha el ' + ff(fr[0]) : 'Hecha ' + fr.length + ' veces: ' + listaFechas(fr)}</div>` : ''}
       ${r.notas ? `<p class="mut" style="margin:6px 0 0">${esc(r.notas)}</p>` : ''}
-      <div class="row" style="margin-top:8px">${botonesTrack(r, r.nombre)}${r.estado !== 'programada' ? `<button class="btn sm sec" onclick="formRuta('${r.id}',true)">\ud83d\udcc5 Programar</button>` : ''}<button class="btn sm ${r.estado === 'programada' && r.fecha_prog && r.fecha_prog > D.hoy ? 'sec' : 'ac'}" onclick="hacerRuta('${r.id}')">${veces(r.id).length ? '\u270f\ufe0f Mi salida / apuntar otra' : '\u2714 La he hecho / apuntar'}</button></div></div><div class="rfoto">${fotoMini('Rutas', r, '\ud83d\udcf7')}</div></div>`;
-  });
+      <div class="row" style="margin-top:8px">${botonesTrack(r, r.nombre)}${r.estado !== 'programada' ? `<button class="btn sm sec" onclick="formRuta('${r.id}',true)">\ud83d\udcc5 Programar</button>` : ''}<button class="btn sm ${r.estado === 'programada' && r.fecha_prog && r.fecha_prog > D.hoy ? 'sec' : 'ac'}" onclick="hacerRuta('${r.id}')">${salidasDe(r.id).length ? '\u270f\ufe0f Mi salida / apuntar otra' : '\u2714 La he hecho / apuntar'}</button></div></div><div class="rfoto">${fotoMini('Rutas', r, '\ud83d\udcf7')}</div></div>`;
+  }, 40);
   return h;
 }
 function formRuta(id, prog) {
   const r = id ? D.Rutas.find(x => x.id === id) : null;
   const val = Object.assign({ fecha_alta: D.hoy }, r || {}, prog ? { estado: 'programada' } : {});
+  /* Al volver a programar una ruta hecha: la fecha antigua era la de cuando se hizo, y se conserva como tal */
+  const hechaEl = r && r.estado === 'hecha' && !r.fecha_hecha && !salidasDe(r.id).length && r.fecha_prog && String(r.fecha_prog) <= D.hoy ? r.fecha_prog : '';
+  if (r && prog && r.estado !== 'programada') { if (hechaEl) val.fecha_hecha = hechaEl; if (r.fecha_prog && String(r.fecha_prog) < D.hoy) val.fecha_prog = ''; }
   if (r) { val.categoria = catBase(r); val.favorita = esFav(r) ? 'si' : 'no'; }
   formulario(prog ? '\ud83d\udcc5 Programar: ' + (r ? r.nombre : 'ruta') : r ? 'Editar ruta' : 'Nueva ruta', [
     { k: 'nombre', l: 'Nombre', req: true, full: true },
@@ -491,9 +545,10 @@ function formRuta(id, prog) {
     { k: 'notas', l: 'Notas', t: 'textarea' }
   ], val, o => {
     if (!r) o.fecha_alta = D.hoy;
-    if (o.estado === 'programada' && !o.fecha_prog) toast('Programada sin fecha: puedes ponerla luego');
-    guardar('Rutas', o, o.estado === 'programada' ? 'Programada \ud83d\udcc5' : null);
+    if (o.estado === 'programada' && hechaEl && !o.fecha_hecha) o.fecha_hecha = hechaEl;
+    return guardar('Rutas', o, o.estado !== 'programada' ? null : o.fecha_prog ? 'Programada \ud83d\udcc5' : 'Programada sin fecha: puedes ponerla luego');
   }, r ? () => borrar('Rutas', r.id) : null);
+  if (r && prog) ['estado', 'fecha_prog', 'fecha_hecha'].forEach(k => delete FORM.ini[k]);      // lo que ya sale cambiado al abrir también se guarda
 }
 /* 🍽️ Restaurante de la ruta */
 function restaurantes() { return [...new Set(D.Rutas.map(r => String(r.restaurante || '').trim()).filter(Boolean))].sort(); }
@@ -506,9 +561,9 @@ function bloqueRest(r) {
     ${r.rest_notas ? `<div class="mut" style="margin-top:3px">${esc(r.rest_notas)}</div>` : ''}</div>`;
 }
 function hacerRuta(id, dep, nueva) {
-  const r = D.Rutas.find(x => x.id === id);
+  const r = D.Rutas.find(x => x.id === id); if (!r) return;
   /* Si la ruta ya tiene salidas apuntadas, se edita la que toca en vez de crear otra */
-  const ses = D.Sesiones.filter(s => s.ruta_id === r.id).sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+  const ses = salidasDe(r.id).slice().sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
   if (!nueva && ses.length) {
     const fe = r.estado === 'programada' && r.fecha_prog && r.fecha_prog <= D.hoy ? String(r.fecha_prog) : D.hoy;
     const misma = ses.find(s => String(s.fecha) === fe) || (ses.length === 1 && r.estado !== 'programada' ? ses[0] : null);
@@ -592,18 +647,12 @@ function formPersona(id) {
     { k: 'del_club', l: '\u00bfDel club?', t: 'select', o: [['si', 'S\u00ed'], ['no', 'No, amigo']] },
     { k: 'activo', l: 'En el selector', t: 'select', o: [['si', 'S\u00ed'], ['no', 'No (ya no sale)']] },
     { k: 'notas', l: 'Notas', t: 'textarea' }
-  ], p || {}, async o => {
-    if (p && o.nombre !== p.nombre) {
-      const afect = D.Sesiones.filter(s => String(s.companeros || '').split(',').map(x => x.trim()).indexOf(p.nombre) >= 0)
-        .map(s => ({ id: s.id, companeros: String(s.companeros).split(',').map(x => x.trim()).map(x => x === p.nombre ? o.nombre : x).join(', ') }));
-      if (afect.length) await api('guardarLote', 'Sesiones', afect);
-    }
-    guardar('Personas', o);
+  ], p || {}, async o => { await api('guardarPersona', tocado(o)); toast('Guardado \u2705'); await recargar();
   }, p ? () => borrar('Personas', p.id) : null);
 }
 function abrirSesion(id) {
   const s = D.Sesiones.find(x => x.id === id); if (!s) return;
-  if (s.deporte === 'gymfuera' || s.deporte === 'gymcasa') { vista = s.deporte; editarGym(id); }
+  if (s.deporte === 'gymfuera' || s.deporte === 'gymcasa') editarGym(id);
   else formSesion(s.deporte, s);
 }
 function formSesion(dep, s, alGuardar, inicial) {
@@ -624,8 +673,9 @@ function formSesion(dep, s, alGuardar, inicial) {
   formulario(s ? 'Editar ' + DEP[dep] : 'Nueva actividad ' + DEP[dep], campos, s || inicial || {},
     async o => {
       o.deporte = dep;
-      await api('guardar', 'Sesiones', o);
-      const r = o.ruta_id ? D.Rutas.find(x => x.id === o.ruta_id) : null;
+      await api('guardar', 'Sesiones', tocado(o));
+      /* Solo al apuntarla (o al cambiarle la ruta): retocar una salida antigua no debe quitar la ruta de «programadas» */
+      const r = o.ruta_id && (!s || s.ruta_id !== o.ruta_id) ? D.Rutas.find(x => x.id === o.ruta_id) : null;
       if (r && r.estado !== 'hecha') await api('guardar', 'Rutas', { id: r.id, estado: 'hecha' });
       toast('Guardado \u2705'); await recargar();
       if (alGuardar) alGuardar();
@@ -667,8 +717,9 @@ function analizarGPX(txt) {
 }
 function dibujoTrack(t) {
   const W = 320, H = 220, la = t.pts.map(p => p.la), lo = t.pts.map(p => p.lo);
-  const k = Math.cos((Math.min(...la) + Math.max(...la)) / 2 * Math.PI / 180);
-  const x0 = Math.min(...lo) * k, x1 = Math.max(...lo) * k, y0 = Math.min(...la), y1 = Math.max(...la);
+  const menor = a => a.reduce((x, y) => y < x ? y : x, Infinity), mayor = a => a.reduce((x, y) => y > x ? y : x, -Infinity);      // Math.min(...a) falla con tracks muy largos
+  const k = Math.cos((menor(la) + mayor(la)) / 2 * Math.PI / 180);
+  const x0 = menor(lo) * k, x1 = mayor(lo) * k, y0 = menor(la), y1 = mayor(la);
   const s = Math.min((W - 20) / ((x1 - x0) || 1e-9), (H - 20) / ((y1 - y0) || 1e-9));
   const ox = (W - (x1 - x0) * s) / 2, oy = (H - (y1 - y0) * s) / 2;
   const paso = Math.max(1, Math.floor(t.pts.length / 1500));
@@ -677,7 +728,7 @@ function dibujoTrack(t) {
   let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;background:#f7f7f4;border-radius:12px"><polyline points="${P.map(f).join(' ')}" fill="none" stroke="#10b981" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${P[0][0]}" cy="${P[0][1]}" r="5" fill="#1c1c1e"/><circle cx="${P[P.length - 1][0]}" cy="${P[P.length - 1][1]}" r="5" fill="#ef4444"/></svg>`;
   const E = t.el.map((v, i) => [t.dist[i], v]).filter(z => z[1] != null && true).filter((_, i) => i % paso === 0);
   if (E.length > 1) {
-    const PH = 90, e0 = Math.min(...E.map(z => z[1])), e1 = Math.max(...E.map(z => z[1])), dk = t.km || 1;
+    const PH = 90, e0 = menor(E.map(z => z[1])), e1 = mayor(E.map(z => z[1])), dk = t.km || 1;
     const pp = E.map(z => [(z[0] / dk) * W, PH - 6 - ((z[1] - e0) / ((e1 - e0) || 1)) * (PH - 14)]);
     svg += `<svg viewBox="0 0 ${W} ${PH}" style="width:100%;margin-top:8px;background:#f7f7f4;border-radius:12px"><polygon points="0,${PH} ${pp.map(f).join(' ')} ${W},${PH}" fill="#d1fae5"/><polyline points="${pp.map(f).join(' ')}" fill="none" stroke="#059669" stroke-width="2"/><text x="6" y="14" font-size="11" fill="#6b6b70">${Math.round(e1)} m</text><text x="6" y="${PH - 6}" font-size="11" fill="#6b6b70">${Math.round(e0)} m</text></svg>`;
   }
@@ -685,13 +736,15 @@ function dibujoTrack(t) {
 }
 async function verTrack(id, url, titulo) {
   $('#modal').innerHTML = `<div class="ov" onclick="if(event.target===this)cerrar()"><div class="modal"><h2 style="margin:0 0 8px">\ud83d\udccd ${esc(titulo || 'Recorrido')}</h2><p class="mut">Cargando el track\u2026</p></div></div>`;
-  let cuerpo;
+  const mia = $('#modal').firstElementChild; let cuerpo;
   try {
     const txt = await api('leerTrack', id);
+    if ($('#modal').firstElementChild !== mia) return;      // se ha cerrado mientras cargaba
     const t = analizarGPX(txt);
     cuerpo = t.pts.length > 1 ? `${dibujoTrack(t)}<p class="mut">${fnum(Math.round(t.km * 10) / 10)} km \u00b7 +${Math.round(t.desn)} m${t.min ? ' \u00b7 ' + hm(t.min) : ''} \u00b7 \u26ab salida \u00b7 \ud83d\udd34 llegada</p>`
       : `<p class="mut">Este archivo no es GPX y no lo puedo dibujar, pero est\u00e1 guardado.</p>`;
   } catch (e) { cuerpo = `<p class="mut">No he podido leer el track.</p>`; }
+  if ($('#modal').firstElementChild !== mia) return;
   $('#modal').innerHTML = `<div class="ov" onclick="if(event.target===this)cerrar()"><div class="modal"><h2 style="margin:0 0 8px">\ud83d\udccd ${esc(titulo || 'Recorrido')}</h2>${cuerpo}
     <div class="row sp" style="margin-top:12px"><a class="btn sm sec" target="_blank" href="${esc(url)}">Abrir el track \u2197</a><button class="btn sm" onclick="cerrar()">Cerrar</button></div></div></div>`;
 }
@@ -717,7 +770,7 @@ function vDeporte(dep) {
   let h = '';
   if (dep === 'mtb') h += `<button class="btn big ac" onclick="nuevaSalida()">\ud83d\udeb5 Nueva salida (checklist)</button>`;
   h += statsDep(dep);
-  h += `<div class="card"><h2>${DEP[dep]} \u2014 historial <button class="btn sm" onclick="formSesion('${dep}')">+ Apuntar</button></h2>${ss.length ? ss.map(itemSesion).join('') : '<div class="vacio">Sin actividades todav\u00eda.</div>'}</div>`;
+  h += `<div class="card"><h2>${DEP[dep]} \u2014 historial <button class="btn sm" onclick="formSesion('${dep}')">+ Apuntar</button></h2>${ss.length ? lista(dep, ss, itemSesion) : '<div class="vacio">Sin actividades todav\u00eda.</div>'}</div>`;
   return h;
 }
 
@@ -726,10 +779,9 @@ function parseEj(t) { try { const a = JSON.parse(t || '[]'); return Array.isArra
 function resumenRutina(r) { return parseEj(r.ejercicios).map(e => `${esc(e.n)} ${e.s || ''}\u00d7${esc(e.r || '')}${e.p ? ' @' + fnum(e.p) + 'kg' : ''}`).join(' \u00b7 '); }
 function ultimaVez(nombre, excluir) {
   if (!nombre) return null;
-  const n = nombre.trim().toLowerCase();
-  const filas = D.Series.filter(s => String(s.ejercicio).trim().toLowerCase() === n && s.sesion_id !== excluir);
+  const filas = (IX.serEj.get(String(nombre).trim().toLowerCase()) || []).filter(s => s.sesion_id !== excluir);
   if (!filas.length) return null;
-  const fechaDe = id => (D.Sesiones.find(s => s.id === id) || {}).fecha || '';
+  const fechaDe = id => (IX.ses.get(id) || {}).fecha || '';
   const sid = filas.map(f => f.sesion_id).sort((a, b) => String(fechaDe(b)).localeCompare(String(fechaDe(a))))[0];
   const ser = filas.filter(f => f.sesion_id === sid).sort((a, b) => a.serie - b.serie);
   return { txt: ser.map(s => `${esc(s.reps)}${s.peso !== '' ? '\u00d7' + fnum(s.peso) + 'kg' : ''}`).join(', ') + ' (' + ffc(fechaDe(sid)) + ')', peso: ser.length ? ser[ser.length - 1].peso : '' };
@@ -741,8 +793,36 @@ function vGym(dep) {
   let h = statsDep(dep);
   h += `<div class="card"><h2>\ud83d\udcd2 Rutinas <span class="row"><button class="btn sm sec" onclick="empezarGym('${dep}','')">\u25b6 Entreno libre</button><button class="btn sm" onclick="editarRutina('','${dep}')">+ Rutina</button></span></h2>`;
   h += rut.length ? rut.map(r => `<div class="item"><div class="grow" onclick="editarRutina('${r.id}','${dep}')"><div class="tit">${esc(r.nombre)}</div><div class="mut">${resumenRutina(r)}</div></div><button class="btn sm ac" onclick="empezarGym('${dep}','${r.id}')">\u25b6 Empezar</button></div>`).join('') : '<div class="vacio">Crea tu primera rutina.</div>';
-  h += `</div><div class="card"><h2>${DEP[dep]} \u2014 historial</h2>${ss.length ? ss.map(itemSesion).join('') : '<div class="vacio">Sin entrenos todav\u00eda.</div>'}</div>`;
+  h += `</div><div class="card"><h2>${DEP[dep]} \u2014 historial</h2>${ss.length ? lista(dep, ss, itemSesion) : '<div class="vacio">Sin entrenos todav\u00eda.</div>'}</div>`;
   return h;
+}
+/* 📝 El entreno a medias se guarda en el dispositivo: no se pierde al cambiar de pantalla ni al cerrar la app */
+const fotoG = () => JSON.stringify([G.sesion, G.e]);
+const gymTocado = () => !!G && G.ini !== fotoG();
+function guardaBorrador() {
+  try { if (gymTocado()) localStorage.setItem('dep_gym', JSON.stringify(G)); else if (D) localStorage.removeItem('dep_gym'); } catch (e) { }
+}
+function leeBorrador() {
+  try { const g = JSON.parse(localStorage.getItem('dep_gym') || 'null'); return g && g.sesion && Array.isArray(g.e) && (!g.sesion.id || IX.ses.has(g.sesion.id)) ? g : null; } catch (e) { return null; }
+}
+document.addEventListener('input', () => { if (G) { clearTimeout(window._bg); window._bg = setTimeout(guardaBorrador, 250); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && G) guardaBorrador(); });
+window.addEventListener('pagehide', () => { if (G) guardaBorrador(); });
+/* Pone un entreno en pantalla. Si hay otro a medias, pregunta antes */
+function abreGym(g, otra) {
+  if (otra && gymTocado()) {
+    abreGym.g = g;
+    $('#modal').innerHTML = `<div class="ov" onclick="if(event.target===this)cerrar()"><div class="modal"><h2 style="margin:0 0 6px">Tienes un entreno a medias</h2>
+      <p class="mut">«${esc(G.sesion.titulo)}» del ${ff(G.sesion.fecha)}, sin guardar.</p>
+      <button class="btn ac" style="width:100%;margin-bottom:8px" onclick="cerrar();ir(G.dep)">Seguir con él</button>
+      <button class="btn sec" style="width:100%" onclick="cerrar();abreGym(abreGym.g)">Descartarlo y abrir el otro</button></div></div>`;
+    return;
+  }
+  G = g; G.ini = fotoG(); vista = G.dep; window.scrollTo(0, 0); render();
+}
+function cerrarGym(b) {
+  if (gymTocado() && !b.dataset.ok) { b.dataset.ok = 1; b.textContent = '¿Descartar lo escrito? Toca otra vez'; return; }
+  G = null; render();
 }
 function empezarGym(dep, rutinaId) {
   const r = D.Rutinas.find(x => x.id === rutinaId);
@@ -751,23 +831,23 @@ function empezarGym(dep, rutinaId) {
     const peso = x.p !== undefined && x.p !== '' ? x.p : (u ? u.peso : '');
     return { n: x.n, s: Array.from({ length: n0(x.s) || 3 }, () => ({ r: x.r || '', p: peso })) };
   }) : [];
-  G = { dep, sesion: { fecha: D.hoy, deporte: dep, titulo: r ? r.nombre : 'Entreno libre', rutina_id: r ? r.id : '', duracion_min: '', sensaciones: '', notas: '' }, e };
-  window.scrollTo(0, 0); render();
+  abreGym({ dep, sesion: { fecha: D.hoy, deporte: dep, titulo: r ? r.nombre : 'Entreno libre', rutina_id: r ? r.id : '', duracion_min: '', sensaciones: '', notas: '' }, e }, true);
 }
 function editarGym(id) {
   const s = D.Sesiones.find(x => x.id === id);
-  const filas = D.Series.filter(x => x.sesion_id === id).sort((a, b) => a.orden - b.orden || a.serie - b.serie);
+  if (G && G.sesion.id === id) { ir(G.dep); return; }
+  const filas = (IX.serSes.get(id) || []).slice().sort((a, b) => a.orden - b.orden || a.serie - b.serie);
   const e = [];
   filas.forEach(f => { let x = e.find(z => z.o === f.orden && z.n === f.ejercicio); if (!x) { x = { n: f.ejercicio, o: f.orden, s: [] }; e.push(x); } x.s.push({ r: f.reps, p: f.peso }); });
-  G = { dep: s.deporte, sesion: Object.assign({}, s), e };
-  window.scrollTo(0, 0); render();
+  const c = {}; ['id', 'fecha', 'deporte', 'titulo', 'rutina_id', 'duracion_min', 'sensaciones', 'notas'].forEach(k => c[k] = s[k]);
+  abreGym({ dep: s.deporte, sesion: c, e }, true);
 }
 function vGymEditor() {
   const s = G.sesion;
-  let h = `<div class="card"><h2>${DEP[G.dep]} <button class="btn sm sec" onclick="G=null;render()">\u2715 Cerrar</button></h2>
+  let h = `<div class="card"><h2>${DEP[G.dep]} <button class="btn sm sec" onclick="cerrarGym(this)">\u2715 Cerrar</button></h2>
     <label class="f">Entreno</label><input value="${esc(s.titulo)}" oninput="G.sesion.titulo=this.value">
     <div class="grid2"><div><label class="f">Fecha</label><input type="date" value="${esc(s.fecha)}" oninput="G.sesion.fecha=this.value"></div>
-    <div><label class="f">Duraci\u00f3n (min)</label><input inputmode="decimal" value="${esc(s.duracion_min)}" oninput="G.sesion.duracion_min=this.value"></div></div></div>`;
+    <div><label class="f">Duraci\u00f3n (min)</label><input inputmode="decimal" value="${esc(fnum(s.duracion_min))}" oninput="G.sesion.duracion_min=this.value"></div></div></div>`;
   G.e.forEach((e, i) => {
     const u = ultimaVez(e.n, s.id);
     h += `<div class="ej"><div class="row"><input class="grow" list="dlEj" placeholder="Ejercicio" value="${esc(e.n)}" oninput="G.e[${i}].n=this.value" onchange="render()" style="flex:1"><button class="x" title="Quitar ejercicio" onclick="G.e.splice(${i},1);render()">\ud83d\uddd1</button></div>
@@ -784,16 +864,29 @@ function vGymEditor() {
 }
 function masSerie(i) { const s = G.e[i].s; const u = s[s.length - 1] || { r: '', p: '' }; s.push({ r: u.r, p: u.p }); render(); }
 async function guardarGym() {
-  const filas = [];
-  G.e.forEach((e, i) => { if (!String(e.n).trim()) return; e.s.forEach((x, j) => filas.push({ orden: i + 1, ejercicio: String(e.n).trim(), serie: j + 1, reps: x.r, peso: num(x.p) })); });
-  const s = Object.assign({}, G.sesion, { duracion_min: num(G.sesion.duracion_min) });
-  await api('guardarSesionGym', s, filas);
-  G = null; toast('Entreno guardado \ud83d\udcaa'); await recargar();
+  const g = G; if (!g) return;                            // segundo toque seguido: ya se está guardando
+  const filas = [], raro = v => String(v == null ? '' : v).trim() !== '' && num(v) === '';
+  if (raro(g.sesion.duracion_min)) { toast('No entiendo la duración: pon los minutos'); return; }
+  for (let i = 0; i < g.e.length; i++) {
+    const e = g.e[i], n = String(e.n).trim();
+    if (!n && e.s.some(x => String(x.r || '').trim() || String(x.p == null ? '' : x.p).trim())) { toast('Falta el nombre del ejercicio ' + (i + 1)); return; }
+    if (!n) continue;
+    for (let j = 0; j < e.s.length; j++) {
+      if (raro(e.s[j].p)) { toast('No entiendo los kg de ' + n + ', serie ' + (j + 1)); return; }
+      filas.push({ orden: i + 1, ejercicio: n, serie: j + 1, reps: e.s[j].r, peso: num(e.s[j].p) });
+    }
+  }
+  const antes = g.sesion.id && g.ini ? JSON.parse(g.ini)[0] : {}, s = {};
+  Object.keys(g.sesion).forEach(k => { if (!g.sesion.id || k === 'id' || k === 'deporte' || g.sesion[k] !== antes[k]) s[k] = g.sesion[k]; });
+  if ('duracion_min' in s) s.duracion_min = num(s.duracion_min);
+  G = null;
+  try { await api('guardarSesionGym', s, filas); } catch (e) { G = g; return; }
+  toast('Entreno guardado \ud83d\udcaa'); await recargar();
 }
 let confG = false;
 async function borrarGym() {
   if (!confG) { confG = true; $('#bdg').textContent = '\u00bfSeguro? Toca otra vez'; setTimeout(() => confG = false, 3000); return; }
-  confG = false; await api('borrarSesion', G.sesion.id); G = null; toast('Borrado'); await recargar();
+  confG = false; const id = G.sesion.id; G = null; await api('borrarSesion', id); toast('Borrado'); await recargar();
 }
 
 /* Rutinas */
@@ -813,11 +906,14 @@ function pintarRutina() {
   $('#modal').innerHTML = h;
 }
 async function guardarRutina() {
-  if (!R.nombre.trim()) { toast('Ponle nombre'); return; }
-  const ej = R.ej.filter(e => String(e.n).trim()).map(e => ({ n: String(e.n).trim(), s: n0(e.s) || 3, r: String(e.r || ''), p: num(e.p) }));
-  const o = { nombre: R.nombre.trim(), deporte: R.deporte, notas: R.notas || '', ejercicios: JSON.stringify(ej) };
-  if (R.id) o.id = R.id;
-  cerrar(); await guardar('Rutinas', o, 'Rutina guardada \u2705');
+  const X = R; if (!X || X.guardando) return;
+  if (!String(X.nombre).trim()) { toast('Ponle nombre'); return; }
+  const malo = X.ej.find(e => String(e.n).trim() && String(e.p == null ? '' : e.p).trim() && num(e.p) === ''); if (malo) { toast('No entiendo los kg de ' + malo.n); return; }
+  const ej = X.ej.filter(e => String(e.n).trim()).map(e => ({ n: String(e.n).trim(), s: n0(e.s) || 3, r: String(e.r || ''), p: num(e.p) }));
+  const o = { nombre: String(X.nombre).trim(), deporte: X.deporte, notas: X.notas || '', ejercicios: JSON.stringify(ej) };
+  if (X.id) o.id = X.id;
+  X.guardando = true;
+  try { await guardar('Rutinas', o, 'Rutina guardada \u2705'); cerrar(); } catch (e) { X.guardando = false; }
 }
 async function borrarRutina() {
   if (!R.conf) { R.conf = true; $('#bdr').textContent = '\u00bfSeguro? Toca otra vez'; return; }
@@ -826,7 +922,6 @@ async function borrarRutina() {
 
 /* ---------- Salida: checklist pre-ruta ---------- */
 function prepararCH() {
-  if (pendCH) return;
   CH = {};
   D.EstadoChecklist.forEach(e => { try { CH[e.id] = new Set(JSON.parse(e.marcados || '[]')); } catch (x) { CH[e.id] = new Set(); } });
 }
@@ -880,17 +975,9 @@ function vSalida() {
   return h;
 }
 function marcar(k) {
-  const s = CH[SAL.bici] || (CH[SAL.bici] = new Set());
-  s.has(k) ? s.delete(k) : s.add(k);
-  render(); guardarCH();
-}
-function guardarCH() {
-  const id = SAL.bici;
-  clearTimeout(pendCH);
-  pendCH = setTimeout(() => {
-    google.script.run.withSuccessHandler(() => { pendCH = null; }).withFailureHandler(e => { pendCH = null; err(e); })
-      .guardar('EstadoChecklist', { id, marcados: JSON.stringify([...(CH[id] || [])]), actualizado: D.hoy });
-  }, 700);
+  const id = SAL.bici, s = CH[id] || (CH[id] = new Set()), si = !s.has(k);
+  si ? s.add(k) : s.delete(k);
+  render(); api('marcarCheck', id, [k], si).catch(() => { });
 }
 /* Añadir un punto al momento desde la pantalla de salida (sin abrir formulario) */
 async function ckRapido(biciId, fase) {
@@ -900,7 +987,7 @@ async function ckRapido(biciId, fase) {
   await guardar('Checklist', { bici_id: biciId, fase, texto: t, orden }, 'Añadido ✅');
   const j = $('#ckNuevo'); if (j) j.focus();
 }
-function reiniciarCH() { CH[SAL.bici] = new Set(); SAL.fase = 'mant'; render(); guardarCH(); toast('Checklist reiniciado'); }
+function reiniciarCH() { CH[SAL.bici] = new Set(); SAL.fase = 'mant'; render(); api('marcarCheck', SAL.bici, null, false).catch(() => { }); toast('Checklist reiniciado'); }
 function apuntarTrasSalida() { formSesion('mtb', null, () => { reiniciarCH(); vista = 'mtb'; render(); }); }
 
 /* ---------- Bicis ---------- */
@@ -979,7 +1066,7 @@ function formPlan(id, biciId) {
     { k: 'cada_dias', l: 'Cada (d\u00edas)', t: 'number' }, { k: 'cada_km', l: 'Cada (km)', t: 'number' },
     { k: 'ultima_fecha', l: '\u00daltima vez', t: 'date' }, { k: 'ultimo_km', l: 'Km la \u00faltima vez', t: 'number' },
     { k: 'proxima_fecha', l: 'Pr\u00f3xima (vac\u00edo = se calcula)', t: 'date', full: true }, { k: 'nota', l: 'Nota', t: 'textarea' }
-  ], p || { bici_id: biciId }, o => { o.bici_id = p ? p.bici_id : biciId; guardar('Plan', o); }, p ? () => borrar('Plan', p.id) : null);
+  ], p || { bici_id: biciId }, o => { o.bici_id = p ? p.bici_id : biciId; return guardar('Plan', o); }, p ? () => borrar('Plan', p.id) : null);
 }
 function hechoPlan(id) {
   const p = D.Plan.find(x => x.id === id); const b = bici(p.bici_id);
@@ -988,7 +1075,6 @@ function hechoPlan(id) {
     { k: 'taller_id', l: 'Taller', t: 'select', o: optsTalleres() }, { k: 'coste', l: 'Coste (\u20ac)', t: 'number' }, { k: 'notas', l: 'Notas', t: 'textarea' }
   ], {}, async o => {
     await api('completarPlan', id, o);
-    if (CH[p.bici_id]) CH[p.bici_id].delete('p:' + id);
     toast('Registrado \u2705'); await recargar();
   });
 }
@@ -997,14 +1083,14 @@ function formPendiente(biciId, id) {
   formulario(m ? 'Editar pendiente' : 'Nuevo pendiente', [
     { k: 'tarea', l: 'Qu\u00e9 hay que hacer', req: true, full: true }, { k: 'tipo', l: 'Tipo', t: 'select', o: [['taller', 'Taller'], ['reparaci\u00f3n', 'Reparaci\u00f3n'], ['personal', 'Lo hago yo']] },
     { k: 'fecha', l: 'Anotado el', t: 'date', d: D.hoy }, { k: 'notas', l: 'Notas', t: 'textarea' }
-  ], m || {}, o => { o.bici_id = biciId; o.estado = 'pendiente'; guardar('Mantenimientos', o); }, m ? () => borrar('Mantenimientos', m.id) : null);
+  ], m || {}, o => { o.bici_id = biciId; o.estado = 'pendiente'; return guardar('Mantenimientos', o); }, m ? () => borrar('Mantenimientos', m.id) : null);
 }
 function hechoPendiente(id) {
   const m = D.Mantenimientos.find(x => x.id === id);
   formulario('\u2713 ' + m.tarea, [
     { k: 'fecha', l: 'Fecha', t: 'date', d: D.hoy }, { k: 'km', l: 'Km de la bici', t: 'number', d: kmBici(bici(m.bici_id)) },
     { k: 'taller_id', l: 'Taller', t: 'select', o: optsTalleres() }, { k: 'coste', l: 'Coste (\u20ac)', t: 'number' }, { k: 'notas', l: 'Notas', t: 'textarea', d: m.notas }
-  ], {}, o => { o.id = m.id; o.estado = 'hecho'; guardar('Mantenimientos', o, 'Hecho \u2705'); });
+  ], {}, o => { o.id = m.id; o.estado = 'hecho'; return guardar('Mantenimientos', o, 'Hecho \u2705'); });
 }
 function formRegistro(biciId, id) {
   const m = id ? D.Mantenimientos.find(x => x.id === id) : null;
@@ -1012,7 +1098,7 @@ function formRegistro(biciId, id) {
     { k: 'tarea', l: 'Qu\u00e9 se hizo', req: true, full: true }, { k: 'tipo', l: 'Tipo', t: 'select', o: [['personal', 'Lo hice yo'], ['taller', 'Taller'], ['reparaci\u00f3n', 'Reparaci\u00f3n']] },
     { k: 'fecha', l: 'Fecha', t: 'date', d: D.hoy }, { k: 'km', l: 'Km de la bici', t: 'number', d: kmBici(bici(biciId)) },
     { k: 'taller_id', l: 'Taller', t: 'select', o: optsTalleres() }, { k: 'coste', l: 'Coste (\u20ac)', t: 'number' }, { k: 'notas', l: 'Notas', t: 'textarea' }
-  ], m || {}, o => { o.bici_id = biciId; o.estado = 'hecho'; guardar('Mantenimientos', o); }, m ? () => borrar('Mantenimientos', m.id) : null);
+  ], m || {}, o => { o.bici_id = biciId; o.estado = 'hecho'; return guardar('Mantenimientos', o); }, m ? () => borrar('Mantenimientos', m.id) : null);
 }
 function vBiciComp(b) {
   const comps = D.Componentes.filter(c => c.bici_id === b.id);
@@ -1033,7 +1119,7 @@ function formComp(biciId, id) {
     { k: 'nombre', l: 'Nombre', req: true, full: true }, { k: 'marca', l: 'Marca' }, { k: 'modelo', l: 'Modelo / medida' },
     { k: 'fecha_montaje', l: 'Fecha montaje', t: 'date' }, { k: 'km_montaje', l: 'Km bici al montarlo', t: 'number' },
     { k: 'precio', l: 'Precio (\u20ac)', t: 'number' }, { k: 'tienda', l: 'Tienda', list: ['Endubikes', 'LordGun', 'Amazon', 'Decathlon'] }, { k: 'notas', l: 'Notas', t: 'textarea' }
-  ], c || {}, o => { o.bici_id = biciId; guardar('Componentes', o); }, c ? () => borrar('Componentes', c.id) : null);
+  ], c || {}, o => { o.bici_id = biciId; return guardar('Componentes', o); }, c ? () => borrar('Componentes', c.id) : null);
 }
 function vBiciCheck(b) {
   let h = `<p class="mut" style="margin:4px 2px 10px">Puntos del checklist pre-salida de esta bici. En el texto puedes usar <b>{del}</b> y <b>{tras}</b> para que salgan las presiones de la ficha. Las herramientas marcadas como <b>\ud83c\udf92 Va en la mochila</b> en \ud83e\uddf0 Herramientas se a\u00f1aden solas a la fase Mochila.</p>`;
@@ -1050,9 +1136,9 @@ function vBiciCheck(b) {
 }
 function formCheck(biciId, fase, id) {
   const c = id ? D.Checklist.find(x => x.id === id) : null;
-  const n = D.Checklist.filter(x => x.bici_id === biciId && x.fase === fase).length;
+  const n = D.Checklist.filter(x => x.bici_id === biciId && x.fase === fase).reduce((a, x) => Math.max(a, n0(x.orden)), 0);
   formulario(c ? 'Editar punto' : 'Nuevo punto', [{ k: 'texto', l: 'Texto', req: true, full: true }], c || {},
-    o => { o.bici_id = biciId; o.fase = fase; if (!c) o.orden = n + 1; guardar('Checklist', o); }, c ? () => borrar('Checklist', c.id) : null);
+    o => { o.bici_id = biciId; o.fase = fase; if (!c) o.orden = n + 1; return guardar('Checklist', o); }, c ? () => borrar('Checklist', c.id) : null);
 }
 async function moverCheck(id, dir) {
   const c = D.Checklist.find(x => x.id === id);
@@ -1065,6 +1151,7 @@ async function moverCheck(id, dir) {
   await api('guardarLote', 'Checklist', lote);
 }
 async function copiarCheck(desde, hacia) {
+  if (Date.now() - (copiarCheck.t || 0) < 1500) return; copiarCheck.t = Date.now();      // dos toques seguidos no lo copian dos veces
   const src = D.Checklist.filter(c => c.bici_id === desde);
   const base = {}; D.Checklist.filter(c => c.bici_id === hacia).forEach(c => base[c.fase] = Math.max(base[c.fase] || 0, n0(c.orden)));
   const lote = src.sort((x, y) => n0(x.orden) - n0(y.orden)).map(c => ({ bici_id: hacia, fase: c.fase, texto: c.texto, orden: (base[c.fase] = (base[c.fase] || 0) + 1) }));
@@ -1080,9 +1167,8 @@ const EST_ACC = [['en_uso', '🟢 En uso'], ['guardado', '📦 Guardado (no lo u
 const estAcc = k => (EST_ACC.find(e => e[0] === k) || EST_ACC[0])[1];
 let FHERR = 'todas', BHERR = '', FACC = 'todos', BACC = '';
 
-function miniFoto(o, ic) { return o.mini ? `<img class="mini" src="${esc(o.mini)}" alt="" title="Ampliar" style="cursor:zoom-in" data-id="${esc(o.foto_id || '')}" onclick="event.stopPropagation();ampliarFoto(this.dataset.id,this.src)">` : `<span class="mini ph">${ic}</span>`; }
 function buscador(valor, variable, ph) {
-  return `<input placeholder="${ph}" value="${esc(valor)}" oninput="${variable}=this.value;clearTimeout(window._bh);window._bh=setTimeout(()=>{render();const i=document.querySelector('#main input');i.focus();i.setSelectionRange(i.value.length,i.value.length)},300)" style="margin-bottom:8px">`;
+  return `<input placeholder="${ph}" value="${esc(valor)}" oninput="${variable}=this.value;trasBuscar(this)" style="margin-bottom:8px">`;
 }
 function porCategoria(lista, cats, linea) {
   const grupos = {};
@@ -1095,8 +1181,8 @@ function vHerr() {
   let hs = D.Herramientas.slice();
   if (FHERR === 'mochila') hs = hs.filter(x => x.mochila === 'si');
   else if (FHERR !== 'todas') hs = hs.filter(x => (x.categoria || 'Otros') === FHERR);
-  const q = BHERR.trim().toLowerCase();
-  if (q) hs = hs.filter(x => [x.nombre, x.marca, x.modelo, x.categoria, x.ubicacion, x.notas].join(' ').toLowerCase().indexOf(q) >= 0);
+  const q = norm(BHERR.trim());
+  if (q) hs = hs.filter(x => [x.nombre, x.marca, x.modelo, x.categoria, x.ubicacion, x.notas].map(norm).join(' ').indexOf(q) >= 0);
   const gasto = D.Herramientas.reduce((a, x) => a + n0(x.precio), 0);
   const cats = CATS_HERR.filter(c => D.Herramientas.some(x => (x.categoria || 'Otros') === c));
   const linea = x => `<div class="item" onclick="formHerr('${x.id}')">${fotoMini('Herramientas', x, '🧰')}<div class="grow"><div class="tit">${esc(x.nombre)}</div>
@@ -1128,8 +1214,8 @@ function vAcc() {
   let as = D.Accesorios.slice();
   if (FACC === 'todos') as = as.filter(x => x.estado !== 'fuera');
   else as = as.filter(x => (x.estado || 'en_uso') === FACC);
-  const q = BACC.trim().toLowerCase();
-  if (q) as = as.filter(x => [x.nombre, x.marca, x.modelo, x.categoria, x.ubicacion, x.notas, (bici(x.bici_id) || {}).nombre].join(' ').toLowerCase().indexOf(q) >= 0);
+  const q = norm(BACC.trim());
+  if (q) as = as.filter(x => [x.nombre, x.marca, x.modelo, x.categoria, x.ubicacion, x.notas, (bici(x.bici_id) || {}).nombre].map(norm).join(' ').indexOf(q) >= 0);
   const cuenta = k => D.Accesorios.filter(x => (x.estado || 'en_uso') === k).length;
   const venta = D.Accesorios.filter(x => x.estado === 'vender');
   const valorVenta = venta.reduce((a, x) => a + n0(x.precio_venta), 0);
@@ -1190,7 +1276,7 @@ function formTaller(id) {
 
 /* ================= Arranque ================= */
 render();
-recargar();
+document.addEventListener('DOMContentLoaded', () => arrancarWeb(recargar));
 </script>
 <script>
 /* ================= 📷 Fotos: ponerlas de cualquier forma y verlas con zoom =================
@@ -1248,17 +1334,18 @@ function dPreview(src, txt) {
 function dQuitar() { if (!FORM) return; FORM.quitarFoto = true; FORM.foto = null; FORM.fotoLista = null; const z = $('#dzona'); const im = z && z.querySelector('img'); if (im) im.remove(); $('#fotoinfo').textContent = 'Se quitará al guardar'; }
 /* Reduce la foto en el móvil: grande para Drive + miniatura para la lista */
 function dBlob(blob) {
-  if (!FORM) return;
+  const F = FORM; if (!F) return;
   const z = $('#dzona'); if (z) z.classList.add('subiendo');
-  const img = new Image(), u = URL.createObjectURL(blob);
+  const img = new Image(), u = URL.createObjectURL(blob); F.espera++;
   img.onload = () => {
+    F.espera--; if (FORM !== F) return;                  // ya es otra ficha: esta foto no va aquí
     const red = (max, q) => { const k = Math.min(1, max / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height); cx.drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q); };
     const mini = red(240, 0.7), grande = red(1600, 0.82);
-    FORM.foto = { b64: grande.split(',')[1], mini }; FORM.fotoLista = null; FORM.quitarFoto = false;
+    F.foto = { b64: grande.split(',')[1], mini }; F.fotoLista = null; F.quitarFoto = false;
     dPreview(grande, '✅ Lista: se sube al pulsar Guardar');
     URL.revokeObjectURL(u);
   };
-  img.onerror = () => { if (z) z.classList.remove('subiendo'); $('#fotoinfo').textContent = 'No he podido leer esa imagen'; };
+  img.onerror = () => { F.espera--; if (z) z.classList.remove('subiendo'); if (FORM === F) $('#fotoinfo').textContent = 'No he podido leer esa imagen'; };
   img.src = u;
 }
 function dElegir(camara) { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/' + '*'; if (camara) i.setAttribute('capture', 'environment'); i.onchange = () => { if (i.files[0]) dBlob(i.files[0]); }; i.click(); }
@@ -1275,22 +1362,24 @@ function dImagenDe(dt) {
 function dDrop(ev) { ev.preventDefault(); ev.stopPropagation(); ev.currentTarget.classList.remove('sobre'); const x = dImagenDe(ev.dataTransfer); if (x.blob) return dBlob(x.blob); if (x.data) return fetch(x.data).then(r => r.blob()).then(dBlob); if (x.url) return dUrl(x.url); toast('Eso no parece una imagen'); }
 async function dUrl(u) {
   u = String(u || '').trim(); if (!u) { toast('Pega un enlace'); return; }
+  const F = FORM; if (!F) return;
   const z = $('#dzona'); if (z) z.classList.add('subiendo'); toast('🔗 Trayendo la foto…');
-  const nombre = ($('#f_nombre') && $('#f_nombre').value.trim()) || ($('#f_titulo') && $('#f_titulo').value.trim()) || (FORM && FORM.nombreFoto) || 'foto';
+  const nombre = ($('#f_nombre') && $('#f_nombre').value.trim()) || ($('#f_titulo') && $('#f_titulo').value.trim()) || F.nombreFoto || 'foto';
+  F.espera++;
   try {
     const r = await api('fotoDesdeEnlace', nombre, u);
     const b = await (await fetch(r.data)).blob();
     const img = new Image(), ou = URL.createObjectURL(b);
     img.onload = () => {
+      F.espera--; if (FORM !== F) return;
       const k = Math.min(1, 240 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
       const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height); cx.drawImage(img, 0, 0, c.width, c.height);
-      if (!FORM) return;
-      FORM.fotoLista = { id: r.id, url: r.url, mini: c.toDataURL('image/jpeg', 0.7) }; FORM.foto = null; FORM.quitarFoto = false;
+      F.fotoLista = { id: r.id, url: r.url, mini: c.toDataURL('image/jpeg', 0.7) }; F.foto = null; F.quitarFoto = false;
       dPreview(ou, '✅ Foto traída: pulsa Guardar');
     };
-    img.onerror = () => { if (z) z.classList.remove('subiendo'); toast('No he podido leer esa foto'); };
+    img.onerror = () => { F.espera--; if (z) z.classList.remove('subiendo'); toast('No he podido leer esa foto'); };
     img.src = ou;
-  } catch (e) { if (z) z.classList.remove('subiendo'); }
+  } catch (e) { F.espera--; if (z) z.classList.remove('subiendo'); }
 }
 function dPegarBoton() {
   const foco = () => { const z = $('#dzona'); if (z) z.focus(); toast('Pulsa Ctrl+V (en el móvil: mantén pulsado el recuadro › Pegar)'); };
@@ -1399,7 +1488,7 @@ function etqToggle(t) { FORM.etq.has(t) ? FORM.etq.delete(t) : FORM.etq.add(t); 
 function etqNueva() {
   const i = $('#etq_nueva'); let v = i.value.trim(); if (!v) return;
   v = v.charAt(0).toUpperCase() + v.slice(1);
-  const ya = etqTodas().L.find(t => t.toLowerCase() === v.toLowerCase()); FORM.etq.add(ya || v); i.value = ''; pintarEtq(); i.focus();
+  const ya = etqTodas().L.find(t => t.toLowerCase() === v.toLowerCase()); FORM.etq.add(ya || v); i.value = ''; pintarEtq();
 }
 /* Filtros combinables en la lista de rutas */
 function etqFiltro(t) { FETQ.has(t) ? FETQ.delete(t) : FETQ.add(t); render(); }

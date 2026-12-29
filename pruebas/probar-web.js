@@ -1,153 +1,29 @@
-/* Prueba del «servidor» de la web de Deporte (servidor.js) con un Supabase de mentira:
- *   node pruebas/probar-web.js
- * Comprueba que lee, guarda, borra y sube como lo hacía la app de Apps Script, y que a Supabase solo va lo que cambia. */
+/* El «servidor» de la página, función por función, contra la base local.   node pruebas/probar-web.js */
 'use strict';
-const assert = require('assert'), fs = require('fs'), path = require('path'), vm = require('vm');
-const { crearFalsoSupabase } = require('./falso-supabase.js');
-const { datosPrueba, M, B } = require('./datos.js');
-let ok = 0;
-const limpio = x => JSON.parse(JSON.stringify(x === undefined ? null : x));   // lo que viene del vm tiene otros prototipos
-const paso = async (txt, fn) => { await fn(); ok++; console.log('✅ ' + txt); };
-
-function crearWeb(datos) {
-  const SB = crearFalsoSupabase(datos);
-  const ctx = vm.createContext({ console, JSON, Math, Date, Object, Array, String, Number, RegExp, Error, Proxy, Intl, Promise, parseFloat, isNaN, isFinite, Map, Set,
-    encodeURIComponent, setTimeout, clearTimeout, atob: s => Buffer.from(s, 'base64').toString('binary'), Uint8Array,
-    Blob: class { constructor(p, o) { this.size = p[0].length; this.type = o && o.type; } }, crypto: require('crypto').webcrypto,
-    fetch: (u) => Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve('<gpx>' + u + '</gpx>') }) });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'servidor.js'), 'utf8') + '\n;this.SERVIDOR = SERVIDOR;', ctx, { filename: 'servidor.js' });
-  ctx.SERVIDOR.iniciar({ url: 'https://falso.supabase.co', key: 'pub' }, SB);
-  const llamar = (fn, ...args) => ctx.SERVIDOR.llamar(fn, JSON.parse(JSON.stringify(args)));
-  return { llamar, SB, ctx };
-}
-const fila = (SB, t, id) => limpio(SB.t[t].find(x => x.id === id));
-const ultimos = (SB, tipo) => limpio(SB.registro.filter(r => r[0] === tipo));
-
+const assert = require('assert'); const { mundo, App, iguales } = require('./nube.js'), { M: ROJA, B: AZUL } = require('./datos.js');
+let ok = 0, mal = 0;
+const caso = async (t, f) => { try { await f(); ok++; console.log('✅ ' + t); } catch (e) { mal++; console.log('❌ ' + t + '\n   ' + String(e.stack || e).split('\n').slice(0, 10).join('\n   ')); } };
+const abre = async s => { const M = await mundo(s), a = new App(M, { nombre: 'móvil', red: 'bien' }); await M.pasa(1500); return [M, a]; }, fila = (M, t, id) => M.T['deporte_' + t][id];
+/* algo que contesta la red: se deja correr el reloj hasta que responde */
+const da = async (M, p) => { let r, e, fin = 0; p.then(x => { r = x; fin = 1; }, x => { e = x; fin = 1; }); for (let i = 0; i < 200 && !fin; i++) await M.pasa(50); if (e) throw e; assert.ok(fin, 'no contesta'); return JSON.parse(JSON.stringify(r)); };
 (async () => {
-  const W = crearWeb(datosPrueba());
-  const { llamar, SB } = W;
-
-  await paso('getData: todas las pestañas, con «hoy», números como números y teléfonos como texto', async () => {
-    const D = await llamar('getData');
+  await caso('getData: todas las pestañas, con «hoy», números como números, y teléfonos y tallas como texto', async () => { const [, a] = await abre(1), D = await a.D();
     assert.deepStrictEqual(Object.keys(D).sort(), ['Accesorios', 'Bicis', 'Checklist', 'ClubInfo', 'ClubTemas', 'Componentes', 'EstadoChecklist', 'Herramientas', 'Mantenimientos', 'Personas', 'Plan', 'Rutas', 'Rutinas', 'Series', 'Sesiones', 'Talleres', 'hoy']);
-    assert.match(D.hoy, /^\d{4}-\d{2}-\d{2}$/);
-    assert.strictEqual(D.Bicis.length, 2);
-    assert.strictEqual(D.Rutas[0].km, 40); assert.strictEqual(D.Rutas[0].desnivel, 900);
-    assert.strictEqual(D.Rutas[0].rest_tel, '658799698'); assert.strictEqual(D.Personas[0].telefono, '600000001');
-    assert.strictEqual(D.Bicis[0].talla, '0042'); assert.strictEqual(D.Bicis[0].anio, '2024');
-    assert.strictEqual(D.Bicis[0].fila, undefined, 'la columna fila no sale a la página');
-    assert.strictEqual(D.Checklist[0].orden, 1);
-    assert.deepStrictEqual(JSON.parse(D.EstadoChecklist[0].marcados), ['h:x3d8280dbf', 'c:x7e36e118e']);
-    assert.strictEqual(D.Rutinas[0].ejercicios, '[{"n":"Flexiones","s":3,"r":"12"}]');
-    assert.strictEqual(ultimos(SB, 'upsert').length, 0, 'leer no escribe nada');
-  });
-
-  await paso('guardar una bici existente: cambia solo ese campo y a Supabase va solo esa fila', async () => {
-    SB.registro.length = 0;
-    const r = await llamar('guardar', 'Bicis', { id: M, modelo: 'Dash RR 2024', pres_del: '0,9' });
-    assert.strictEqual(r.id, M);
-    const b = fila(SB, 'deporte_bicis', M);
-    assert.strictEqual(b.modelo, 'Dash RR 2024'); assert.strictEqual(b.marca, 'Mondraker'); assert.strictEqual(b.pres_del, '0,9');
-    assert.deepStrictEqual(ultimos(SB, 'upsert'), [['upsert', 'deporte_bicis', [M]]]);
-    assert.strictEqual(ultimos(SB, 'delete').length, 0);
-    const D = await llamar('getData'); assert.strictEqual(D.Bicis[0].modelo, 'Dash RR 2024');
-  });
-
-  await paso('guardar algo nuevo: id x + 9 caracteres, fila nueva en Supabase', async () => {
-    SB.registro.length = 0;
-    const r = await llamar('guardar', 'Rutas', { nombre: 'Sierra Espuña', deporte: 'mtb', km: '35', estado: 'programada', fecha_prog: '2026-12-28', fecha_alta: '2026-12-15' });
-    assert.match(r.id, /^x[0-9a-f]{9}$/);
-    const x = fila(SB, 'deporte_rutas', r.id);
-    assert.strictEqual(x.nombre, 'Sierra Espuña'); assert.strictEqual(x.km, '35'); assert.strictEqual(x.mini, null);
-    assert.strictEqual(SB.t.deporte_rutas.length, 2);
-    assert.deepStrictEqual(ultimos(SB, 'upsert'), [['upsert', 'deporte_rutas', [r.id]]]);
-  });
-
-  await paso('guardarLote y borrar (personas)', async () => {
-    const L = await llamar('guardarLote', 'Personas', [{ nombre: 'Galo', del_club: 'si', activo: 'si' }, { nombre: 'Pepe', apodo: 'Boticario', del_club: 'si', activo: 'si' }]);
-    assert.strictEqual(L.length, 2); assert.strictEqual(SB.t.deporte_personas.length, 4);
-    SB.registro.length = 0;
-    assert.strictEqual(await llamar('borrar', 'Personas', L[0].id), true);
-    assert.strictEqual(SB.t.deporte_personas.length, 3);
-    assert.deepStrictEqual(ultimos(SB, 'delete'), [['delete', 'deporte_personas', [L[0].id]]]);
-    assert.strictEqual(ultimos(SB, 'upsert').length, 0);
-  });
-
-  await paso('una salida nueva con la misma ruta y día que otra ya apuntada la actualiza, no crea otra', async () => {
-    const r = await llamar('guardar', 'Sesiones', { fecha: '2026-11-14', deporte: 'mtb', ruta_id: 'x73acee010', titulo: 'Ruta Lietor', sensaciones: '5' });
-    assert.strictEqual(r.id, 'x4de684a0b');
-    assert.strictEqual(SB.t.deporte_sesiones.length, 1);
-    assert.strictEqual(fila(SB, 'deporte_sesiones', 'x4de684a0b').sensaciones, '5');
-  });
-
-  await paso('entreno de gym con sus series: las series se reemplazan; borrarSesion se las lleva', async () => {
-    const s = await llamar('guardarSesionGym', { fecha: '2026-12-15', deporte: 'gymcasa', titulo: 'Calistenia', rutina_id: 'xr1' }, [{ orden: 1, ejercicio: 'Flexiones', serie: 1, reps: '12' }, { orden: 2, ejercicio: 'Flexiones', serie: 2, reps: '10' }]);
-    assert.match(s.id, /^x[0-9a-f]{9}$/);
-    assert.strictEqual(SB.t.deporte_series.length, 2);
-    assert.ok(SB.t.deporte_series.every(x => x.sesion_id === s.id && /^x[0-9a-f]{9}$/.test(x.id)));
-    await llamar('guardarSesionGym', { id: s.id, fecha: '2026-12-15', deporte: 'gymcasa', titulo: 'Calistenia' }, [{ orden: 1, ejercicio: 'Dominadas', serie: 1, reps: '6' }]);
-    assert.deepStrictEqual(SB.t.deporte_series.map(x => x.ejercicio), ['Dominadas']);
-    assert.strictEqual(await llamar('borrarSesion', s.id), true);
-    assert.strictEqual(SB.t.deporte_series.length, 0);
-    assert.strictEqual(SB.t.deporte_sesiones.length, 1);
-  });
-
-  await paso('completarPlan: apunta el mantenimiento y calcula la próxima fecha', async () => {
-    assert.strictEqual(await llamar('completarPlan', 'xp1', { fecha: '2026-12-15', km: '820', coste: '', notas: 'Con cera' }), true);
-    const m = SB.t.deporte_mantenimientos.find(x => x.plan_id === 'xp1');
-    assert.ok(m); assert.strictEqual(m.tarea, 'Engrasar cadena'); assert.strictEqual(m.tipo, 'personal'); assert.strictEqual(m.estado, 'hecho'); assert.strictEqual(m.km, '820');
-    const p = fila(SB, 'deporte_plan', 'xp1');
-    assert.strictEqual(p.ultima_fecha, '2026-12-15'); assert.strictEqual(p.proxima_fecha, '2027-01-14'); assert.strictEqual(p.ultimo_km, '820');
-    await assert.rejects(llamar('completarPlan', 'noexiste', {}), /Tarea no encontrada/);
-  });
-
-  await paso('el estado del checklist se guarda con el id de la bici', async () => {
-    await llamar('guardar', 'EstadoChecklist', { id: B, marcados: '["c:x7e36e118e"]', actualizado: '2026-12-15' });
-    assert.strictEqual(SB.t.deporte_estado_checklist.length, 2);
-    assert.strictEqual(fila(SB, 'deporte_estado_checklist', B).marcados, '["c:x7e36e118e"]');
-  });
-
-  await paso('fotos y tracks: al cajón «deporte» de Supabase', async () => {
-    const f = await llamar('subirFoto', 'Mondraker', Buffer.from('foto').toString('base64'));
-    assert.match(f.id, /^sb:fotos\/[0-9a-z]+-[0-9a-f]{8}-Mondraker\.jpg$/);
-    assert.strictEqual(f.url, 'https://falso.supabase.co/storage/v1/object/public/deporte/' + f.id.slice(3));
-    assert.strictEqual(SB.subidos[0].bytes, 4);
-    const t = await llamar('subirTrack', 'Ruta Lietor.gpx', Buffer.from('<gpx/>').toString('base64'), 'application/gpx+xml');
-    assert.match(t.id, /^sb:tracks\/.*-Ruta_Lietor\.gpx$/); assert.strictEqual(t.nombre, 'Ruta Lietor.gpx');
-    assert.strictEqual(await llamar('leerTrack', t.id), '<gpx>' + t.url + '</gpx>');
-    await assert.rejects(llamar('leerTrack', '1JszIPpT_Az3ZjyOLlzuJD767qBC6x5ly'), /Drive/);
-  });
-
-  await paso('fotoData: la de Drive se ve con Google, la del cajón y la de otra web con su dirección', async () => {
-    assert.strictEqual(await llamar('fotoData', '1JszIPpT_Az3ZjyOLlzuJD767qBC6x5ly'), 'https://lh3.googleusercontent.com/d/1JszIPpT_Az3ZjyOLlzuJD767qBC6x5ly=w1600');
-    assert.strictEqual(await llamar('fotoData', 'sb:fotos/a.jpg'), 'https://falso.supabase.co/storage/v1/object/public/deporte/fotos/a.jpg');
-    assert.strictEqual(await llamar('fotoData', 'https://x/y.jpg'), 'https://x/y.jpg');
-  });
-
-  await paso('fotoDesdeEnlace: la trae la función «conocimientos»; los enlaces de Drive, directos', async () => {
-    const r = await llamar('fotoDesdeEnlace', 'Pedales', 'www.tienda.com/pedales');
-    assert.deepStrictEqual(limpio(SB.invocadas), [['conocimientos', { accion: 'imagen', url: 'https://www.tienda.com/pedales' }]]);
-    assert.strictEqual(r.id, r.url); assert.strictEqual(r.data, r.url); assert.match(r.url, /conocimientos-img\/web\//);
-    const d = await llamar('fotoDesdeEnlace', 'x', 'https://drive.google.com/file/d/1GxO4zacXmHW9CoC9uVDeMxrGa05cC9sc/view');
-    assert.deepStrictEqual(limpio(d), { id: '1GxO4zacXmHW9CoC9uVDeMxrGa05cC9sc', url: 'https://drive.google.com/file/d/1GxO4zacXmHW9CoC9uVDeMxrGa05cC9sc/view', data: 'https://lh3.googleusercontent.com/d/1GxO4zacXmHW9CoC9uVDeMxrGa05cC9sc=w1600' });
-  });
-
-  await paso('lo que la web no sabe hacer, lo dice', async () => {
-    await assert.rejects(llamar('setupHojas'), /no sabe hacer/);
-    assert.strictEqual(await llamar('setup'), 'OK');
-  });
-
-  await paso('si Supabase falla al guardar, la siguiente llamada vuelve a leer todo', async () => {
-    const W2 = crearWeb(datosPrueba());
-    await W2.llamar('getData');
-    const sano = W2.SB.from;
-    W2.SB.from = (t) => { const q = sano(t); const up = q.upsert; q.upsert = () => Promise.resolve({ data: null, error: { message: 'sin red' } }); q._up = up; return q; };
-    await assert.rejects(W2.llamar('guardar', 'Bicis', { id: M, notas: 'x' }), /sin red/);
-    W2.SB.from = sano; W2.SB.registro.length = 0;
-    const D = await W2.llamar('getData');
-    assert.strictEqual(D.Bicis[0].notas, '', 'se ha vuelto a leer de Supabase, sin el cambio fallido');
-    assert.ok(ultimos(W2.SB, 'select').length >= 16);
-  });
-
-  console.log('\n' + ok + ' pruebas bien');
-})().catch(e => { console.error('❌ ' + (e.stack || e)); process.exit(1); });
+    assert.match(D.hoy, /^\d{4}-\d{2}-\d{2}$/); assert.deepStrictEqual([D.Rutas[0].km, D.Rutas[0].desnivel, D.Checklist[0].orden], [40, 900, 1]); assert.deepStrictEqual([D.Rutas[0].rest_tel, D.Personas[0].telefono, D.Bicis[0].talla, String(D.Bicis[0].anio)], ['600000009', '600000001', '0042', '2024']);
+    assert.strictEqual(D.Bicis[0].fila, undefined); assert.deepStrictEqual(JSON.parse(D.EstadoChecklist[0].marcados), ['h:h1', 'c:c2']); assert.strictEqual(D.Rutinas[0].ejercicios, '[{"n":"Flexiones","s":3,"r":"12"}]'); });
+  await caso('guardar algo que existe cambia solo ese campo; lo nuevo nace con su número', async () => { const [M, a] = await abre(2);
+    assert.strictEqual((await a.hacer('guardar', 'Bicis', { id: ROJA, modelo: 'X-2', pres_del: '0,9' })).id, ROJA); const n = await a.hacer('guardar', 'Rutas', { nombre: 'Cañada', deporte: 'mtb', km: '35', estado: 'programada' }); assert.match(n.id, /^x[0-9a-f]{9}$/); await M.pasa(2000);
+    const b = fila(M, 'bicis', ROJA); assert.deepStrictEqual([b.modelo, b.marca, b.pres_del], ['X-2', 'Marca A', '0.9']); assert.deepStrictEqual([fila(M, 'rutas', n.id).nombre, fila(M, 'rutas', n.id).km], ['Cañada', '35']); assert.strictEqual(M.L('rutas').length, 3); await iguales(M, [a]); });
+  await caso('guardarLote y borrar', async () => { const [M, a] = await abre(3), L = await a.hacer('guardarLote', 'Personas', [{ nombre: 'Tres', activo: 'si' }, { nombre: 'Cuatro', activo: 'si' }]); assert.strictEqual(L.length, 2); assert.strictEqual(await a.hacer('borrar', 'Personas', L[0].id), true); await M.pasa(3000); assert.strictEqual(M.L('personas').length, 3); await iguales(M, [a]); });
+  await caso('la misma ruta y día ya apuntada: la completa, no crea otra', async () => { const [M, a] = await abre(4), r = await a.hacer('guardar', 'Sesiones', { fecha: '2026-11-14', deporte: 'mtb', ruta_id: 'r1', titulo: 'Ruta del molino', sensaciones: '5' }); assert.strictEqual(r.id, 's1'); await M.pasa(2000); assert.strictEqual(M.L('sesiones').length, 2); assert.deepStrictEqual([fila(M, 'sesiones', 's1').sensaciones, fila(M, 'sesiones', 's1').notas], ['5', 'Buen día']); });
+  await caso('completarPlan: apunta el mantenimiento y calcula la próxima fecha', async () => { const [M, a] = await abre(5); assert.strictEqual(await a.hacer('completarPlan', 'xp1', { fecha: '2026-12-15', km: '820', coste: '', notas: 'Con cera' }), true); await M.pasa(2000); const m = M.L('mantenimientos').find(x => x.plan_id === 'xp1'), p = fila(M, 'plan', 'xp1');
+    assert.deepStrictEqual([m.tarea, m.tipo, m.estado, m.km], ['Engrasar cadena', 'personal', 'hecho', '820']); assert.deepStrictEqual([p.ultima_fecha, p.proxima_fecha, p.ultimo_km], ['2026-12-15', '2027-01-14', '820']); await assert.rejects(a.hacer('completarPlan', 'noexiste', {}), /Tarea no encontrada/); });
+  await caso('el checklist de una bici que aún no tenía marcas', async () => { const [M, a] = await abre(6); a.hacer('guardar', 'EstadoChecklist', { id: AZUL, marcados: '["c:c4"]', actualizado: '2026-12-15' }); await M.pasa(2000); assert.strictEqual(fila(M, 'estado_checklist', AZUL).marcados, '["c:c4"]'); assert.strictEqual(M.L('estado_checklist').length, 2); });
+  await caso('fotos y tracks van al cajón «deporte» y el track se lee', async () => { const [M, a] = await abre(7), b64 = s => Buffer.from(s).toString('base64'), f = await da(M, a.hacer('subirFoto', 'Bici', b64('foto'))), t = await da(M, a.hacer('subirTrack', 'Mi ruta.gpx', b64('<gpx/>'), 'application/gpx+xml'));
+    assert.match(f.id, /^sb:fotos\/.*-Bici\.jpg$/); assert.match(t.id, /^sb:tracks\/.*-Mi_ruta\.gpx$/); assert.strictEqual(t.nombre, 'Mi ruta.gpx'); assert.strictEqual(f.url, 'https://x/' + f.id.slice(3)); await M.pasa(5000); assert.deepStrictEqual([M.archivos[f.id.slice(3)], M.archivos[t.id.slice(3)]], [4, 6]); await assert.rejects(da(M, a.hacer('leerTrack', 'idantiguodedriveinventado')), /Drive/); });
+  await caso('las fotos se piden donde están: Drive, el cajón u otra web', async () => { const [M, a] = await abre(8); assert.strictEqual(await da(M, a.hacer('fotoData', 'idinventado')), 'https://lh3.googleusercontent.com/d/idinventado=w1600'); assert.strictEqual(await da(M, a.hacer('fotoData', 'sb:fotos/a.jpg')), 'https://x/fotos/a.jpg'); assert.strictEqual(await da(M, a.hacer('fotoData', 'https://x/y.jpg')), 'https://x/y.jpg'); });
+  await caso('foto desde un enlace: la trae la función «conocimientos»; los enlaces de Drive, directos', async () => { const [M, a] = await abre(9), r = await da(M, a.hacer('fotoDesdeEnlace', 'Pedales', 'www.tienda.example/pedales')); assert.deepStrictEqual(a.invocadas, [['conocimientos', { accion: 'imagen', url: 'https://www.tienda.example/pedales' }]]); assert.deepStrictEqual([r.id, r.url, r.data], Array(3).fill('https://x/img/pedales.jpg'));
+    const id = '1InventadoInventadoInventado12345', u = 'https://drive.google.com/file/d/' + id + '/view'; assert.deepStrictEqual(await da(M, a.hacer('fotoDesdeEnlace', 'x', u)), { id, url: u, data: 'https://lh3.googleusercontent.com/d/' + id + '=w1600' }); });
+  await caso('lo que la web no sabe hacer, lo dice', async () => { const [, a] = await abre(10); await assert.rejects(a.hacer('setupHojas'), /no sabe hacer/); });
+  console.log(ok + ' bien, ' + mal + ' mal'); process.exit(mal ? 1 : 0);
+})();

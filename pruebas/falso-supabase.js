@@ -33,7 +33,7 @@
     var cliente = {
       t: T, subidos: subidos, invocadas: invocadas, registro: registro,
       auth: {
-        getSession: function () { return Promise.resolve({ data: { session: opciones.sinSesion ? null : { access_token: 'tk', user: { email: 'mundojd@gmail.com' } } }, error: null }); },
+        getSession: function () { return Promise.resolve({ data: { session: opciones.sinSesion ? null : { access_token: 'tk' } }, error: null }); },
         onAuthStateChange: function () {}, signOut: function () { return Promise.resolve({}); }, signInWithOAuth: function () { return Promise.resolve({}); }
       },
       rpc: function (fn) { return ok(fn === 'mt_soy_yo' ? !opciones.sinPermiso : null); },
@@ -42,10 +42,18 @@
         upload: function (ruta, blob) { subidos.push({ cajon: b, ruta: ruta, bytes: blob && blob.size }); return ok({ path: ruta }); },
         getPublicUrl: function (ruta) { return { data: { publicUrl: 'https://falso.supabase.co/storage/v1/object/public/' + b + '/' + ruta } }; }
       }; } },
+      // Tiempo real de mentira: cliente.emitir('deporte_sesiones') hace como si otro aparato hubiera cambiado esa tabla
+      escuchas: [],
+      channel: function (nombre) {
+        var c = { nombre: nombre, on: function (tipo, filtro, f) { cliente.escuchas.push({ tabla: filtro && filtro.table, f: f }); return c; }, subscribe: function () { c.suscrito = true; return c; } };
+        cliente.canales = (cliente.canales || []).concat([c]);
+        return c;
+      },
+      emitir: function (tabla) { cliente.escuchas.forEach(function (e) { if (e.tabla === tabla) e.f({ table: tabla, eventType: 'UPDATE' }); }); },
       functions: { invoke: function (n, o) { invocadas.push([n, o.body]); return ok({ resultado: 'https://falso.supabase.co/storage/v1/object/public/conocimientos-img/web/' + encodeURIComponent(o.body.url) + '.jpg' }); } }
     };
     return cliente;
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = { crearFalsoSupabase: crearFalsoSupabase };
-  else raiz.supabase = { createClient: function () { return crearFalsoSupabase(raiz.DATOS_PRUEBA || {}); } };
+  else raiz.supabase = { createClient: function () { return (raiz.SB_FALSO = crearFalsoSupabase(raiz.DATOS_PRUEBA || {})); } };
 })(typeof window !== 'undefined' ? window : this);

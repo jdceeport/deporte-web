@@ -3,7 +3,7 @@
  *
  *  Aquí corre en el navegador el MISMO código que la app de Apps Script (Código.gs: leer, guardar, borrar,
  *  entrenos de gym, plan de mantenimiento…), pero las «pestañas» son copias en memoria de las tablas deporte_* de Supabase.
- *  Al terminar cada operación se guarda en Supabase solo lo que ha cambiado.
+ *  Cada operación se hace al instante en memoria y se envía por detrás solo lo que ha cambiado (está explicado más abajo, en «Cambios para la web»).
  *  Las fotos y los tracks nuevos van al cajón «deporte» de Supabase Storage; los que ya estaban en Drive se siguen viendo allí.
  *  Solo entra Juan Diego (lo decide Supabase con mt_soy_yo()).
  *  Este archivo lo genera build.js: no lo edites a mano.
@@ -27,35 +27,40 @@ var LockService = { getScriptLock: function () { return { waitLock: function () 
 var Session = { getScriptTimeZone: function () { return 'Europe/Madrid'; } };
 var SpreadsheetApp = { getActive: function () { return LIBRO_; }, flush: function () {} };
 var UrlFetchApp = { fetch: function () { throw new Error('En la web esto lo hace la función «conocimientos» de Supabase'); } };
-var HtmlService = {}, DriveApp = {};
+
 
 /* ---------------- Las «pestañas»: tablas de Supabase copiadas en memoria, con lo justo de una hoja de Google ---------------- */
 var TABLA_ = { Bicis: 'deporte_bicis', Componentes: 'deporte_componentes', Plan: 'deporte_plan', Mantenimientos: 'deporte_mantenimientos',
   Talleres: 'deporte_talleres', Checklist: 'deporte_checklist', EstadoChecklist: 'deporte_estado_checklist', Sesiones: 'deporte_sesiones',
   Series: 'deporte_series', Rutinas: 'deporte_rutinas', Rutas: 'deporte_rutas', Personas: 'deporte_personas', ClubInfo: 'deporte_club_info',
   ClubTemas: 'deporte_club_temas', Herramientas: 'deporte_herramientas', Accesorios: 'deporte_accesorios' };
-// Columnas que son texto aunque parezcan números (teléfonos, tallas, años…)
-var COLS_TEXTO = { Talleres: ['telefono'], Personas: ['telefono'], Rutas: ['rest_tel'], Bicis: ['talla', 'anio'], EstadoChecklist: ['marcados'], ClubTemas: ['talla'] };
+// Columnas que son números. Todo lo demás es texto tal cual: un modelo «2.40», un décimo «05726» o una rutina «531» no se tocan
+var NUM_ = { Bicis: ['pres_del', 'pres_tras', 'km_inicial', 'precio'], Componentes: ['km_montaje', 'precio'], Plan: ['cada_dias', 'cada_km', 'ultimo_km'], Mantenimientos: ['km', 'coste'],
+  Checklist: ['orden'], Sesiones: ['km', 'desnivel', 'duracion_min', 'sensaciones'], Series: ['orden', 'serie', 'peso'], Rutas: ['km', 'desnivel'], ClubInfo: ['cuota'],
+  ClubTemas: ['cantidad', 'importe'], Herramientas: ['precio'], Accesorios: ['precio', 'precio_venta'] };
 var HOJAS_ = {};               // nombre → Hoja
-var ORIG_ = {};                // nombre → { id: huella de la fila tal como está en Supabase }
+var ORIG_ = {};                // nombre → { id: la fila tal como está en Supabase o en camino }
 
-// Como Google Sheets: un texto que es un número se guarda como número (salvo en las columnas de texto)
 function celda_(n, col, x) {
   if (x === undefined || x === null) return '';
-  if (typeof x === 'boolean') return x;
-  if (typeof x === 'number') return isFinite(x) ? x : '';
-  var s = String(x);
-  var texto = (COLS_TEXTO[n] && COLS_TEXTO[n].indexOf(col) >= 0) || col === 'id' || /_id$/.test(col) || /^(foto_url|track_url|mini|enlace|notas)$/.test(col);
-  if (!texto && /^-?\d+(\.\d+)?$/.test(s.trim()) && s.trim().length < 16) return Number(s.trim());
-  return s;
+  if (typeof x === 'number' && !isFinite(x)) return '';
+  if (NUM_[n] && NUM_[n].indexOf(col) >= 0) {
+    if (typeof x === 'number') return x;
+    var s = String(x).trim();
+    if (/^-?\d+([.,]\d+)?$/.test(s) && s.length < 16) return Number(s.replace(',', '.'));
+    return s;
+  }
+  return String(x);
 }
-function Hoja(nombre, cab, filas) { this.n = nombre; this.v = [cab.slice()].concat(filas); }
+function Hoja(nombre, cab, filas) { this.n = nombre; this.v = [cab.slice()].concat(filas); this.previo = null; this.mh = {}; }     // mh: id → huella de su miniatura en Supabase
+/* Antes del primer cambio de una operación se guarda cómo estaba: así se sabe qué hojas mirar y se puede deshacer si falla a mitad */
+Hoja.prototype.toca = function () { if (!this.previo) this.previo = this.v.map(function (f) { return f.slice(); }); };
 Hoja.prototype.getName = function () { return this.n; };
 Hoja.prototype.getLastRow = function () { return this.v.length; };
 Hoja.prototype.getLastColumn = function () { return this.v[0].length; };
 Hoja.prototype.getMaxRows = function () { return this.v.length + 1000; };
-Hoja.prototype.appendRow = function (a) { var h = this; this.v.push(this.v[0].map(function (c, i) { return celda_(h.n, c, a[i]); })); return this; };
-Hoja.prototype.deleteRow = function (r) { if (r >= 2) this.v.splice(r - 1, 1); return this; };
+Hoja.prototype.appendRow = function (a) { var h = this; this.toca(); this.v.push(this.v[0].map(function (c, i) { return celda_(h.n, c, a[i]); })); return this; };
+Hoja.prototype.deleteRow = function (r) { this.toca(); if (r >= 2) this.v.splice(r - 1, 1); return this; };
 Hoja.prototype.setFrozenRows = function () { return this; };
 Hoja.prototype.getRange = function (r, c, nr, nc) { return new Rango(this, r, c, nr || 1, nc || 1); };
 function Rango(h, r, c, nr, nc) { this.h = h; this.r = r; this.c = c; this.nr = nr; this.nc = nc; }
@@ -66,7 +71,7 @@ Rango.prototype.getValues = function () {
 };
 Rango.prototype.getValue = function () { return this.getValues()[0][0]; };
 Rango.prototype.setValues = function (vals) {
-  var h = this.h, cab = h.v[0];
+  var h = this.h, cab = h.v[0]; h.toca();
   for (var i = 0; i < vals.length; i++) {
     var ri = this.r - 1 + i;
     if (ri === 0) { vals[i].forEach(function (x, j) { cab[this.c - 1 + j] = x; }, this); continue; }   // la cabecera no se cambia en la web
@@ -112,32 +117,12 @@ const ESQUEMA = {
   Accesorios:     ['id','nombre','marca','modelo','categoria','estado','bici_id','ubicacion','fecha_compra','precio','tienda','precio_venta','foto_id','foto_url','mini','notas']
 };
 
-const CARPETA_TRACKS = 'Deporte - Tracks';
-const CARPETA_FOTOS = 'Deporte - Fotos';
 
 /* ---------- Web app ---------- */
-function doGet() {
-  asegurarHojas_();
-  return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('Deporte')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
-}
 
 /** Ejecútalo UNA vez desde el editor: crea las pestañas y mete los datos iniciales. */
-function setup() {
-  asegurarHojas_();
-  sembrar_();
-}
 
 /* ---------- Lectura ---------- */
-function getData() {
-  asegurarHojas_();
-  const o = {};
-  Object.keys(ESQUEMA).forEach(n => o[n] = leer_(n));
-  o.hoy = hoy_();
-  return o;
-}
 
 function leer_(n) {
   const sh = ss_().getSheetByName(n);
@@ -158,13 +143,7 @@ function leer_(n) {
 }
 
 /* ---------- Escritura ---------- */
-function guardar(n, obj) {
-  return conLock_(() => guardar_(n, obj));
-}
 
-function guardarLote(n, lista) {
-  return conLock_(() => lista.map(o => guardar_(n, o)));
-}
 
 function borrar(n, id) {
   return conLock_(() => {
@@ -180,7 +159,8 @@ function guardarSesionGym(sesion, filas) {
   return conLock_(() => {
     guardar_('Sesiones', sesion);
     borrarDonde_('Series', 'sesion_id', sesion.id);
-    const nuevas = filas.map(f => Object.assign({}, f, { id: nuevoId_(), sesion_id: sesion.id }));
+    /* El número de cada serie sale de su sitio en el entreno: guardarlo dos veces (o desde dos aparatos) no repite series */
+    const nuevas = filas.map(f => Object.assign({}, f, { id: sesion.id + '-' + f.orden + '-' + f.serie, sesion_id: sesion.id }));
     anadir_('Series', nuevas);
     return sesion;
   });
@@ -210,71 +190,52 @@ function completarPlan(planId, d) {
     });
     const prox = plan.cada_dias ? sumarDias_(fecha, Number(plan.cada_dias)) : '';
     guardar_('Plan', { id: plan.id, ultima_fecha: fecha, ultimo_km: d.km, proxima_fecha: prox });
+    marcar_(plan.bici_id, ['p:' + plan.id], false);      // que no salga ya marcada la próxima vez que toque
     return true;
   });
 }
 
-/* ---------- Tracks (GPX, KML, FIT…) en Drive ---------- */
-function subirTrack(nombre, base64, mime) {
-  const it = DriveApp.getFoldersByName(CARPETA_TRACKS);
-  const carpeta = it.hasNext() ? it.next() : DriveApp.createFolder(CARPETA_TRACKS);
-  const blob = Utilities.newBlob(Utilities.base64Decode(base64), mime || 'application/octet-stream', nombre);
-  const f = carpeta.createFile(blob);
-  return { id: f.getId(), url: f.getUrl(), nombre: f.getName() };
+/* ---------- Checklist de salida: se guarda cada marca suelta, para que dos aparatos no se pisen la lista ---------- */
+/** Marca o desmarca puntos de la bici. Con claves = null, lo desmarca todo. */
+function marcarCheck(biciId, claves, si) {
+  return conLock_(() => marcar_(biciId, claves, si));
+}
+function marcar_(biciId, claves, si) {
+  const e = leer_('EstadoChecklist').find(x => String(x.id) === String(biciId));
+  let L = [];
+  try { L = JSON.parse((e && e.marcados) || '[]'); } catch (x) { L = []; }
+  const n = claves ? L.filter(k => claves.indexOf(k) < 0).concat(si ? claves : []) : [];
+  if (e ? n.length !== L.length || n.some(k => L.indexOf(k) < 0) : n.length) guardar_('EstadoChecklist', { id: biciId, marcados: JSON.stringify(n), actualizado: hoy_() });
+  return true;
 }
 
-function leerTrack(id) {
-  const f = DriveApp.getFileById(id);
-  if (f.getSize() > 15 * 1024 * 1024) throw new Error('Track demasiado grande para dibujarlo');
-  return f.getBlob().getDataAsString();
+/** Guarda una persona. Si cambia de nombre, lo cambia también en las salidas y en las rutas. */
+function guardarPersona(obj) {
+  return conLock_(() => {
+    const p = obj.id ? leer_('Personas').find(x => String(x.id) === String(obj.id)) : null;
+    const antes = p ? String(p.nombre) : '', ahora = String(obj.nombre || '');
+    if (antes && ahora && antes !== ahora) {
+      const cambia = t => [...new Set(String(t || '').split(',').map(x => x.trim()).filter(Boolean).map(x => x === antes ? ahora : x))].join(', ');
+      const esta = t => String(t || '').split(',').some(x => x.trim() === antes);
+      leer_('Sesiones').filter(s => esta(s.companeros)).forEach(s => guardar_('Sesiones', { id: s.id, companeros: cambia(s.companeros) }));
+      leer_('Rutas').filter(r => esta(r.companeros_prog) || String(r.origen).trim() === antes)
+        .forEach(r => guardar_('Rutas', { id: r.id, companeros_prog: cambia(r.companeros_prog), origen: String(r.origen).trim() === antes ? ahora : r.origen }));
+    }
+    return guardar_('Personas', obj);
+  });
 }
+
+/* ---------- Tracks (GPX, KML, FIT…) en Drive ---------- */
+
 
 /* ---------- Fotos de herramientas y accesorios en Drive ---------- */
-function subirFoto(nombre, base64) {
-  const it = DriveApp.getFoldersByName(CARPETA_FOTOS);
-  const carpeta = it.hasNext() ? it.next() : DriveApp.createFolder(CARPETA_FOTOS);
-  const blob = Utilities.newBlob(Utilities.base64Decode(base64), 'image/jpeg', (nombre || 'foto') + '.jpg');
-  const f = carpeta.createFile(blob);
-  return { id: f.getId(), url: f.getUrl() };
-}
 
 /** Trae una foto desde un enlace (imagen directa o la foto principal de la página de la tienda) y la guarda en Drive.
  *  Devuelve también la imagen en base64 para hacer la miniatura en el móvil. */
-function fotoDesdeEnlace(nombre, u) {
-  u = String(u || '').trim(); if (!/^https?:/i.test(u)) u = 'https://' + u;
-  const op = { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131 Safari/537.36' } };
-  const dr = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=|thumbnail\?id=)([\w-]+)/) || u.match(/googleusercontent\.com\/d\/([\w-]+)/);
-  let blob, ct;
-  if (dr) { blob = DriveApp.getFileById(dr[1]).getBlob(); ct = blob.getContentType(); }
-  else {
-    let r = UrlFetchApp.fetch(u, op); ct = String(r.getHeaders()['Content-Type'] || r.getHeaders()['content-type'] || '');
-    if (!/image/i.test(ct)) {
-      const html = r.getContentText();
-      const m = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]*content=["']([^"']+)["']/i) ||
-                html.match(/<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["'](?:og:image|twitter:image)["']/i);
-      if (!m) throw new Error('No he encontrado ninguna foto en esa página');
-      r = UrlFetchApp.fetch(m[1].replace(/&amp;/g, '&'), op);
-      ct = String(r.getHeaders()['Content-Type'] || r.getHeaders()['content-type'] || '');
-      if (!/image/i.test(ct)) throw new Error('No he podido descargar la foto de esa página');
-    }
-    blob = r.getBlob();
-  }
-  const it = DriveApp.getFoldersByName(CARPETA_FOTOS);
-  const carpeta = it.hasNext() ? it.next() : DriveApp.createFolder(CARPETA_FOTOS);
-  const f = carpeta.createFile(blob.setName((nombre || 'foto') + '.' + ((String(ct).split('/')[1] || 'jpg').split(';')[0])));
-  return { id: f.getId(), url: f.getUrl(), data: 'data:' + (ct || 'image/jpeg').split(';')[0] + ';base64,' + Utilities.base64Encode(blob.getBytes()) };
-}
 
 /** Devuelve la foto guardada en Drive (para verla en grande con zoom). */
-function fotoData(id) {
-  const b = DriveApp.getFileById(id).getBlob();
-  return 'data:' + b.getContentType() + ';base64,' + Utilities.base64Encode(b.getBytes());
-}
 
 /* ---------- Internos ---------- */
-function ss_() { return SpreadsheetApp.getActive(); }
-function hoy_() { return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'); }
-function nuevoId_() { return 'x' + Utilities.getUuid().replace(/-/g, '').slice(0, 9); }
 function limpiar_(v) { return (v === undefined || v === null) ? '' : v; }
 
 function conLock_(fn) {
@@ -285,8 +246,7 @@ function conLock_(fn) {
 
 function sumarDias_(f, n) {
   const p = String(f).split('-');
-  const dt = new Date(+p[0], +p[1] - 1, +p[2] + n);
-  return Utilities.formatDate(dt, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)).toISOString().slice(0, 10);      // sin horas: vale igual en cualquier zona horaria
 }
 
 function cabecera_(sh) { return sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0]; }
@@ -305,7 +265,8 @@ function guardar_(n, obj) {
   /* Red de seguridad: una salida nueva con la misma ruta y el mismo día que una ya apuntada actualiza esa, no crea otra */
   if (!obj.id && n === 'Sesiones' && obj.ruta_id && obj.fecha) {
     const ya = leer_('Sesiones').find(s => String(s.ruta_id) === String(obj.ruta_id) && String(s.fecha) === String(obj.fecha) && String(s.deporte) === String(obj.deporte || s.deporte));
-    if (ya) obj.id = ya.id;
+    /* …y la completa: lo que se deja en blanco no borra lo que ya tenía */
+    if (ya) { obj.id = ya.id; Object.keys(obj).forEach(k => { if (limpiar_(obj[k]) === '' && limpiar_(ya[k]) !== '') delete obj[k]; }); }
   }
   if (!obj.id) obj.id = nuevoId_();
   const fila = buscarFila_(sh, obj.id);
@@ -337,97 +298,323 @@ function borrarDonde_(n, campo, valor) {
   for (let i = vals.length - 1; i >= 0; i--) if (String(vals[i][0]) === String(valor)) sh.deleteRow(i + 2);
 }
 
-function asegurarHojas_() {
-  const ss = ss_();
-  Object.keys(ESQUEMA).forEach(n => {
-    let sh = ss.getSheetByName(n);
-    if (!sh) {
-      sh = ss.insertSheet(n);
-      sh.getRange(1, 1, 1, ESQUEMA[n].length).setValues([ESQUEMA[n]]).setFontWeight('bold');
-      sh.setFrozenRows(1);
-    } else {
-      const lc = Math.max(1, sh.getLastColumn());
-      const head = sh.getRange(1, 1, 1, lc).getValues()[0];
-      ESQUEMA[n].forEach(c => {
-        if (head.indexOf(c) < 0) sh.getRange(1, sh.getLastColumn() + 1).setValue(c).setFontWeight('bold');
-      });
-    }
-  });
-  ['Hoja 1', 'Sheet1', 'Hoja1'].forEach(nm => {
-    const h = ss.getSheetByName(nm);
-    if (h && h.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(h);
-  });
-}
 
 /* ---------- Datos iniciales (de tu Mondraker Co-Pilot de Gemini) ---------- */
-function sembrar_() {
-  if (leer_('Bicis').length) return; // ya sembrado
 
-  const M = 'b_mondraker', B = 'b_bulls';
-  anadir_('Bicis', [
-    { id: M, nombre: 'Mondraker', marca: 'Mondraker', tipo: 'e-MTB enduro', rueda: '29"', electrica: 'Sí', motor: 'Shimano',
-      pres_del: 0.9, pres_tras: 1.4, km_inicial: 0, notas: 'Tija y cambio con batería propia' },
-    { id: B, nombre: 'Bulls', marca: 'Bulls', km_inicial: 0, notas: 'Completar modelo, rueda, presiones…' }
-  ]);
+/* ===================== Cambios para la web (sustituyen a las funciones de arriba) =====================
+ *
+ *  Cómo funciona (rápido y sin perder nada; es el mismo motor que Mis Cuentas):
+ *  1. Los datos viven en memoria y en una copia guardada en el dispositivo (IndexedDB «deporte»): la app abre al momento, también sin conexión.
+ *  2. Cada operación se hace AL INSTANTE en memoria y se apunta como «lote» (qué se hizo + qué columnas han cambiado). La red va por detrás.
+ *  3. «motor_» habla con Supabase de una en una: deporte_guardar (envía los lotes; cada uno se aplica entero y una sola vez, aunque se corte la conexión)
+ *     y deporte_sync (trae solo las tablas que han cambiado, y sin repetir las miniaturas que ya están aquí).
+ *  4. Tiempo real: lo que cambia otro dispositivo entra solo. Lo que aún no se ha enviado se mantiene encima (encima_).
+ *  5. Al volver de un corte se traen los datos frescos y las operaciones pendientes se repiten encima, sin pisar lo que haya cambiado otro.
+ *     Si una ya no tiene sentido (esa ficha se había borrado), no se hace y se avisa.
+ *  6. Las fotos y los tracks nuevos también se guardan aquí primero y se suben por detrás (ARCH_): se pueden poner sin cobertura.
+ */
+function ss_() { return LIBRO_; }
 
-  anadir_('Componentes', [
-    { bici_id: M, categoria: 'Cubiertas', nombre: 'Maxxis Minion DHR II', marca: 'Maxxis', modelo: '29×2.60 WT EXO+ 3C MaxxTerra', estado: 'montado' },
-    { bici_id: M, categoria: 'Pedales', nombre: 'OneUp Wave Aluminium', marca: 'OneUp', modelo: 'Wave Aluminium', tienda: 'Endubikes', estado: 'montado' },
-    { bici_id: M, categoria: 'Motor / Batería', nombre: 'Motor Shimano', marca: 'Shimano', estado: 'montado' }
-  ]);
+/* ---------------- Los datos ---------------- */
+var TODAS_ = Object.keys(TABLA_), HOJA_DE_ = {};
+TODAS_.forEach(function (n) { HOJA_DE_[TABLA_[n]] = n; });
+var VER_ = {};          // tabla → huella que dio Supabase (solo mientras lo que hay en memoria sea exactamente eso)
+var PEND_ = [];         // lotes sin enviar (o enviados y aún sin respuesta), en orden
+var RECIENTES_ = [];    // lotes recién guardados: { cambios, t } (por si llega tarde un aviso anterior a ellos)
+var BORRA_ = [];        // lotes ya guardados que hay que quitar del dispositivo
+var TOCADAS_ = {};      // hojas que hay que volver a guardar en el dispositivo
+var UID_ = '';          // la cuenta que ha entrado
 
-  const planBase = [
-    ['Líquido de ruedas (tubeless)', 120, '', '2025-12-01', ''],
-    ['Engrasar cadena', 30, 150, '2025-12-20', ''],
-    ['Engrasar suspensión', 90, '', '', 'Localizar producto y ver aplicación'],
-    ['Revisión de estado de cubiertas', 30, '', '', ''],
-    ['Limpieza general de la bicicleta', 30, '', '2025-12-20', ''],
-    ['Limpieza de frenos', 60, '', '', ''],
-    ['Limpiar zapatillas', 30, '', '2025-12-20', '']
-  ];
-  const plan = [];
-  planBase.forEach(p => plan.push({ bici_id: M, tarea: p[0], ambito: 'personal', cada_dias: p[1], cada_km: p[2], proxima_fecha: p[3], nota: p[4], activo: 'si' }));
-  plan.push({ bici_id: M, tarea: 'Cambio pila tija', ambito: 'personal', cada_dias: 365, proxima_fecha: '2025-12-20', nota: 'Ojo tornillos tija', activo: 'si' });
-  plan.push({ bici_id: M, tarea: 'Cambio pila mando cambio', ambito: 'personal', cada_dias: 365, proxima_fecha: '2026-02-28', activo: 'si' });
-  planBase.slice(0, 6).forEach(p => plan.push({ bici_id: B, tarea: p[0], ambito: 'personal', cada_dias: p[1], cada_km: p[2], nota: p[4], activo: 'si' }));
-  anadir_('Plan', plan);
+/* La hora y los identificadores de una operación se apuntan: si hay que repetirla encima de datos nuevos, salen los mismos */
+var LOTE_ = null, IDN_ = 0;
+function hoy_() { return Utilities.formatDate(new Date(LOTE_ ? LOTE_.hora : Date.now()), 'Europe/Madrid', 'yyyy-MM-dd'); }
+function nuevoId_() {
+  var n = IDN_++;
+  if (LOTE_ && LOTE_.ids[n]) return LOTE_.ids[n];
+  var id = 'x' + Utilities.getUuid().replace(/-/g, '').slice(0, 9);
+  if (LOTE_) LOTE_.ids[n] = id;
+  return id;
+}
+/* Al repetir un cambio: si esa ficha se ha borrado mientras tanto en otro sitio, no se vuelve a crear a medias */
+function vivos_(n, objs) {
+  if (!LOTE_) return objs;
+  var hay = function (o) { return !!o.id && busca_(n, String(o.id)) > 0; };
+  if (!LOTE_.eran) LOTE_.eran = objs.filter(hay).map(function (o) { return String(o.id); });
+  var L = objs.filter(function (o) { return LOTE_.eran.indexOf(String(o.id)) < 0 || hay(o); });
+  if (objs.length && !L.length) throw new Error('ya se había borrado en otro dispositivo');
+  return L;
+}
+function guardar(n, obj) { return guardar_(n, vivos_(n, [obj])[0]); }
+function guardarLote(n, lista) { return vivos_(n, lista).map(function (o) { return guardar_(n, o); }); }
 
-  anadir_('Mantenimientos', [
-    { bici_id: M, fecha: hoy_(), tipo: 'taller', tarea: 'Ajuste de cambio', estado: 'pendiente' },
-    { bici_id: M, fecha: hoy_(), tipo: 'taller', tarea: 'Cambiar bomba de frenos / manetas', estado: 'pendiente' }
-  ]);
+/* La fila como va a Supabase: todo texto, y lo vacío, null */
+function huellaFila_(cab, fila) { var o = {}; cab.forEach(function (c, i) { var x = fila[i]; o[c] = (x === '' || x === undefined || x === null) ? null : String(x); }); return o; }
+function busca_(n, id) { var v = HOJAS_[n].v; for (var i = 1; i < v.length; i++) if (String(v[i][0]) === id) return i; return 0; }
 
-  const mochila = ['Minibomba', 'Cámara de 29"', 'Mechas', 'Juego de llaves Allen', 'Desmontables', 'Bridas', 'Pilas de repuesto', 'Tiritas / Botiquín', 'Chubasquero'];
-  const previos = ['Ropa preparada (Mallot, Culotte, Guantes, Casco, Gafas)', 'Cargar Garmin', 'Cargar el móvil', 'Cargar la bici (Batería principal)', 'Rellenar bidón de agua', 'Preparar plátano o barrita', 'Dinero y Cartera (DNI + Tarjeta Sanitaria)', 'Protector solar listo', 'Zapatillas de bici listas', 'Mochila cerrada y lista'];
-  const finalM = ['Presión delantera: {del} bares', 'Presión trasera: {tras} bares', 'Verificar carga batería cambio', 'Verificar carga batería tija', 'Baterías físicamente puestas en su sitio', 'Tacto de freno delantero y trasero', 'Funcionamiento del cambio', 'Verificar nivel batería Garmin', 'Garmin colocado en el soporte', 'Móvil guardado encima', 'Casco, guantes, gafas y zapatillas puestas', 'Bidón de agua en el portabidón', 'Protector solar aplicado'];
-  const finalB = finalM.filter(t => t.indexOf('batería cambio') < 0 && t.indexOf('batería tija') < 0);
-  const ck = [];
-  const push = (bici, fase, arr) => arr.forEach((t, i) => ck.push({ bici_id: bici, fase: fase, orden: i + 1, texto: t }));
-  push(M, 'mochila', mochila); push(M, 'previos', previos); push(M, 'final', finalM);
-  push(B, 'mochila', mochila.map(t => t === 'Cámara de 29"' ? 'Cámara de repuesto (medida de la Bulls)' : t));
-  push(B, 'previos', previos); push(B, 'final', finalB);
-  anadir_('Checklist', ck);
+/* De lo que se calcula a partir de lo que había se manda también lo de antes: si ya no es eso, hay choque y se repite la operación */
+var VIGILA_ = { EstadoChecklist: ['marcados'], Sesiones: ['companeros'], Rutas: ['companeros_prog'] };
+/* Lo que ha cambiado en esta operación: [{t, n:[filas nuevas]}, {t, k:[ids], v:{columnas}, a:{antes}}, {t, b:[ids borrados]}] */
+function cambios_() {
+  var cambios = [];
+  TODAS_.forEach(function (n) {
+    var h = HOJAS_[n]; if (!h || !h.previo) return;
+    h.previo = null;
+    var cab = h.v[0], t = TABLA_[n], vig = VIGILA_[n] || [], ahora = {}, nuevas = [], grupos = {}, antes = cambios.length;
+    for (var i = 1; i < h.v.length; i++) {
+      var o = huellaFila_(cab, h.v[i]), id = o.id;
+      if (!id || ahora[id] !== undefined) continue;                    // clave repetida: vale la primera
+      var ser = JSON.stringify(o), era = ORIG_[n][id];
+      ahora[id] = ser;
+      if (era === undefined) { nuevas.push(o); delete h.mh[id]; }
+      else if (era !== ser) {                                         // solo las columnas que han cambiado: no se pisa lo que otro haya cambiado en la misma ficha
+        var e = JSON.parse(era), v = {}, a = {};
+        cab.forEach(function (c) { if (e[c] !== o[c]) { v[c] = o[c]; if (vig.indexOf(c) >= 0) a[c] = e[c]; } });
+        if ('mini' in v) delete h.mh[id];
+        var g = JSON.stringify([v, a]);
+        (grupos[g] = grupos[g] || { t: t, k: [], v: v, a: a }).k.push(id);
+      }
+    }
+    var fuera = Object.keys(ORIG_[n]).filter(function (id) { return ahora[id] === undefined; });
+    if (nuevas.length) cambios.push({ t: t, n: nuevas });
+    Object.keys(grupos).forEach(function (g) { cambios.push(grupos[g]); });
+    if (fuera.length) { cambios.push({ t: t, b: fuera }); fuera.forEach(function (id) { delete h.mh[id]; }); }
+    ORIG_[n] = ahora;
+    if (cambios.length > antes) { delete VER_[t]; TOCADAS_[n] = 1; }
+  });
+  return cambios;
+}
+function deshace_() { TODAS_.forEach(function (n) { var h = HOJAS_[n]; if (h && h.previo) { h.v = h.previo; h.previo = null; } }); }
 
-  anadir_('Rutinas', [
-    { nombre: 'Calistenia básica', deporte: 'gymcasa', ejercicios: JSON.stringify([
-      { n: 'Flexiones', s: 3, r: '12' }, { n: 'Dominadas', s: 3, r: '6' }, { n: 'Sentadillas', s: 3, r: '15' },
-      { n: 'Fondos', s: 3, r: '10' }, { n: 'Plancha', s: 3, r: '40s' }]) },
-    { nombre: 'Full body', deporte: 'gymfuera', ejercicios: JSON.stringify([
-      { n: 'Sentadilla', s: 3, r: '10' }, { n: 'Press banca', s: 3, r: '10' }, { n: 'Remo con barra', s: 3, r: '10' },
-      { n: 'Press militar', s: 3, r: '10' }, { n: 'Peso muerto', s: 3, r: '8' }]) }
-  ]);
+/* Pone una fila (objeto) en memoria. Devuelve false si ya estaba igual */
+function ponFila_(n, row) {
+  var h = HOJAS_[n], id = String(row.id == null ? '' : row.id); if (!id) return false;
+  var i = busca_(n, id), prev = i ? h.v[i] : null;
+  // ⚠️ El tiempo real no manda las columnas largas que no han cambiado (las miniaturas): se conserva la que ya había
+  var fila = h.v[0].map(function (c, k) { return (prev && !(c in row)) ? prev[k] : celda_(n, c, row[c]); }), ser = JSON.stringify(huellaFila_(h.v[0], fila));
+  if (ORIG_[n][id] === ser) return false;
+  var m = h.v[0].indexOf('mini'); if (m > 0 && (!prev || prev[m] !== fila[m])) delete h.mh[id];
+  if (i) h.v[i] = fila; else h.v.push(fila);
+  ORIG_[n][id] = ser; TOCADAS_[n] = 1;
+  return true;
+}
+function quitaFila_(n, id) {
+  var i = busca_(n, id); if (!i) return false;
+  HOJAS_[n].v.splice(i, 1); delete ORIG_[n][id]; delete HOJAS_[n].mh[id]; TOCADAS_[n] = 1;
+  return true;
+}
+/* Pone en memoria los cambios de un lote ya calculado (al abrir la app con cosas sin enviar) */
+function ponCambios_(cambios) {
+  cambios.forEach(function (c) {
+    var n = HOJA_DE_[c.t];
+    if (c.n) c.n.forEach(function (r) { ponFila_(n, r); });
+    else if (c.v) c.k.forEach(function (id) { if (busca_(n, id)) ponFila_(n, Object.assign({}, c.v, { id: id })); });
+    else if (c.b) c.b.forEach(function (id) { quitaFila_(n, id); });
+  });
+}
+/* Una tabla entera, recién llegada de Supabase. «minis»: huella → miniatura que ya estaba aquí. Devuelve si hay algo distinto de lo que se ve */
+function meter_(n, filas, minis) {
+  var cab = ESQUEMA[n].slice(), viejo = ORIG_[n] || {}, h = new Hoja(n, cab, []), orig = {}, igual = !!HOJAS_[n], falta = false;
+  filas.forEach(function (r) {
+    if (r.mini_h) { h.mh[r.id] = r.mini_h; if (!r.mini) { r.mini = minis[r.mini_h]; if (!r.mini) { falta = true; delete h.mh[r.id]; } } }
+    var f = cab.map(function (c) { return celda_(n, c, r[c]); }), ser = JSON.stringify(huellaFila_(cab, f));
+    h.v.push(f); orig[r.id] = ser;
+    if (viejo[r.id] !== ser) igual = false;
+  });
+  if (igual && Object.keys(viejo).length !== filas.length) igual = false;
+  HOJAS_[n] = h; ORIG_[n] = orig; TOCADAS_[n] = 1;
+  return { distinto: !igual, falta: falta };
+}
+function minisDeAqui_() {
+  var M = {};
+  TODAS_.forEach(function (n) { var h = HOJAS_[n]; if (!h) return; var m = h.v[0].indexOf('mini'); if (m < 0) return; h.v.forEach(function (f, i) { if (i && h.mh[f[0]] && f[m]) M[h.mh[f[0]]] = f[m]; }); });
+  return M;
+}
+function getData() {
+  var o = {};
+  TODAS_.forEach(function (n) { o[n] = leer_(n); });
+  o.hoy = hoy_();
+  return o;
 }
 
+/* ---------------- La copia en el dispositivo (IndexedDB) ---------------- */
+var IDB_ = null;
+function idb_() {
+  if (IDB_) return IDB_;
+  IDB_ = new Promise(function (ok) {
+    if (typeof indexedDB === 'undefined') return ok(null);
+    try {
+      var r = indexedDB.open('deporte', 1);
+      r.onupgradeneeded = function () { ['tablas', 'pend', 'archivos'].forEach(function (x) { r.result.createObjectStore(x); }); };
+      r.onsuccess = function () { ok(r.result); };
+      r.onerror = r.onblocked = function () { ok(null); };      // sin copia: la app funciona igual, pero solo con conexión
+    } catch (e) { ok(null); }
+  });
+  return IDB_;
+}
+function transaccion_(almacenes, modo, f) {
+  return idb_().then(function (db) {
+    if (!db) return null;
+    return new Promise(function (ok) {
+      try {
+        var tx = db.transaction(almacenes, modo), sal = f(tx);
+        tx.oncomplete = function () { ok(sal || true); };
+        tx.onerror = tx.onabort = function () { ok(null); };
+      } catch (e) { ok(null); }
+    });
+  });
+}
+var MAL_ = false;       // el dispositivo no ha podido apuntar un cambio pendiente (disco lleno…): se avisa
+function apunta_(almacen, L, clave) {
+  return transaccion_([almacen], 'readwrite', function (tx) { L.forEach(function (x) { tx.objectStore(almacen).put(x, x[clave]); }); })
+    .then(function (bien) { if (MAL_ !== !bien) { MAL_ = !bien; avisaEstado_(); } });
+}
+var COPIA_T_ = null;
+function guardaCopia_() { if (!COPIA_T_) COPIA_T_ = setTimeout(guardaCopiaYa_, 300); }
+function guardaCopiaYa_() {
+  clearTimeout(COPIA_T_); COPIA_T_ = null;
+  var hojas = Object.keys(TOCADAS_), fuera = BORRA_; TOCADAS_ = {}; BORRA_ = [];
+  if (!UID_ || (!hojas.length && !fuera.length)) return Promise.resolve();
+  // las tablas y los lotes ya guardados, a la vez: nunca se quita un lote sin que la copia ya lo lleve dentro
+  return transaccion_(['tablas', 'pend'], 'readwrite', function (tx) {
+    hojas.forEach(function (n) { var h = HOJAS_[n]; if (h) tx.objectStore('tablas').put({ uid: UID_, v: h.v, mh: h.mh, ver: VER_[TABLA_[n]] || '' }, n); });
+    fuera.forEach(function (id) { tx.objectStore('pend').delete(id); });
+  });
+}
+/* Abre con lo guardado en el dispositivo. Devuelve true si estaba todo */
+function abreCopia_(uid) {
+  UID_ = uid;
+  var T = {}, L = null, A = null;
+  return transaccion_(['tablas', 'pend', 'archivos'], 'readonly', function (tx) {
+    TODAS_.forEach(function (n) { tx.objectStore('tablas').get(n).onsuccess = function (e) { T[n] = e.target.result; }; });
+    tx.objectStore('pend').getAll().onsuccess = function (e) { L = e.target.result; };
+    tx.objectStore('archivos').getAll().onsuccess = function (e) { A = e.target.result; };
+  }).then(function (bien) {
+    if (!bien) return CARGADA_;
+    var mios = function (nuevos, ya, k) { var hay = ya.map(function (x) { return x[k]; }); return (nuevos || []).filter(function (x) { return x.uid === uid && hay.indexOf(x[k]) < 0; }).concat(ya); };
+    PEND_ = mios(L, PEND_, 'id').sort(function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
+    ARCH_ = mios(A, ARCH_, 'ruta');
+    var completa = TODAS_.every(function (n) { return T[n] && T[n].uid === uid && JSON.stringify(T[n].v[0]) === JSON.stringify(ESQUEMA[n]); });
+    if (!completa || CARGADA_) return CARGADA_;
+    TODAS_.forEach(function (n) {
+      var h = new Hoja(n, T[n].v[0], T[n].v.slice(1)); h.mh = T[n].mh || {}; HOJAS_[n] = h; ORIG_[n] = {};
+      h.v.forEach(function (f, i) { if (i) ORIG_[n][f[0]] = JSON.stringify(huellaFila_(h.v[0], f)); });
+      if (T[n].ver) VER_[TABLA_[n]] = T[n].ver;
+    });
+    PEND_.forEach(function (l) { ponCambios_(l.cambios); l.cambios.forEach(function (c) { delete VER_[c.t]; }); });
+    return (CARGADA_ = true);
+  });
+}
+function olvida_() {
+  HOJAS_ = {}; ORIG_ = {}; VER_ = {}; TOCADAS_ = {}; PEND_ = []; ARCH_ = []; CARGADA_ = CONECTADA_ = false; UID_ = '';     // lo pendiente se queda guardado: se enviará si vuelve a entrar la misma cuenta
+  if (CANAL_) { CANAL_N_++; try { SB.removeChannel(CANAL_); } catch (e) {} CANAL_ = null; }
+  return transaccion_(['tablas'], 'readwrite', function (tx) { tx.objectStore('tablas').clear(); });
+}
 
-/* ===================== Cambios para la web (sustituyen a las funciones de arriba) ===================== */
-function ss_() { return LIBRO_; }
-function asegurarHojas_() {}                   // las tablas ya existen en Supabase
-function sembrar_() {}                         // los datos ya están migrados: nada que sembrar
-function setup() { return 'OK'; }
-function doGet() {}
+/* ---------------- Hablar con Supabase ---------------- */
+function errRed_(txt) { var e = new Error(txt); e.red = true; return e; }     // fallo pasajero: se guarda y se reintenta
+function conTope_(p, ms, txt) { return new Promise(function (ok, ko) { var t = setTimeout(function () { ko(errRed_(txt)); }, ms); p.then(function (x) { clearTimeout(t); ok(x); }, function (e) { clearTimeout(t); ko(e); }); }); }
+function token_() {
+  return conTope_(SB.auth.getSession(), 12000, 'La conexión no responde').then(function (r) {
+    var s = r && r.data && r.data.session;
+    if (!s) throw errRed_('Sin sesión');
+    return s.access_token;
+  }).catch(function (e) { throw errRed_(e && e.message); });
+}
+function rpc_(fn, cuerpo, repetida) {
+  return token_().then(function (tk) {
+    var txt = JSON.stringify(cuerpo), ctl = typeof AbortController === 'undefined' ? null : new AbortController();
+    var o = { method: 'POST', headers: { apikey: CONF.key, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: txt };
+    if (ctl) o.signal = ctl.signal;
+    if (fn === 'deporte_guardar' && txt.length < 15000) o.keepalive = true;      // termina de enviarse aunque se cierre la app
+    var p = fetch(CONF.url + '/rest/v1/rpc/' + fn, o).then(function (r) { return r.text().then(function (t) { return { s: r.status, t: t }; }); });
+    return conTope_(p, 20000, 'La conexión no responde').catch(function (e) { if (ctl) try { ctl.abort(); } catch (x) {} throw errRed_(e && e.message); });
+  }).then(function (r) {
+    if (r.s < 300) return JSON.parse(r.t || 'null');
+    if (r.s === 401 && !repetida) return SB.auth.refreshSession().catch(function () {}).then(function () { return rpc_(fn, cuerpo, true); });
+    var e = new Error('Base de datos ' + r.s + ': ' + r.t.slice(0, 300));
+    e.choque = r.s === 409 && /choque/.test(r.t);
+    // solo un 400 o un 422 quieren decir «ese cambio no vale»: con cualquier otra cosa (permisos, función que falta, servidor caído…) lo pendiente se conserva
+    e.red = !e.choque && r.s !== 400 && r.s !== 422;
+    throw e;
+  });
+}
+
+var CARGADA_ = false, CONECTADA_ = false, OCUPADO_ = false, SINC_ = false, SOLO_ = false, TAPADO_ = false, SIN_RED_ = false, FALLOS_ = 0, REINTENTO_T_ = null;
+var DURANTE_ = null;    // avisos de tiempo real que llegan mientras se baja la foto de los datos
+var SNAP_T_ = 0;        // de cuándo es la última foto
+
+function motor_() {
+  if (OCUPADO_ || !CONECTADA_) return;
+  if (!SINC_ && !PEND_.length) return avisaEstado_();
+  OCUPADO_ = true; clearTimeout(REINTENTO_T_); avisaEstado_();
+  (SINC_ || !CARGADA_ ? sincroniza_() : envia_()).then(function () {
+    OCUPADO_ = false; SIN_RED_ = false; FALLOS_ = 0; motor_(); subeArchivos_();
+  }, function (e) {
+    OCUPADO_ = false; DURANTE_ = null;
+    if (e && e.sinAcceso) { CONECTADA_ = false; if (AVISOS_.sinAcceso) AVISOS_.sinAcceso(); return; }
+    if (!e || !e.red) console.error(e);
+    SIN_RED_ = true; SINC_ = true;            // al volver, primero lo fresco y encima lo pendiente
+    REINTENTO_T_ = setTimeout(motor_, [1500, 3000, 6000, 12000][Math.min(FALLOS_++, 3)]);
+    avisaEstado_();
+  });
+}
+function sincroniza_() {
+  SINC_ = false; DURANTE_ = [];
+  var minis = minisDeAqui_();
+  return rpc_('deporte_sync', { p_ver: VER_, p_lotes: PEND_.map(function (l) { return l.id; }), p_minis: Object.keys(minis) }).then(function (r) {
+    if (!r || !r.yo) { var e = new Error('Sin acceso'); e.sinAcceso = true; throw e; }
+    var evs = DURANTE_, hechos = {}, cambiadas = []; DURANTE_ = null;
+    // si mientras tanto se ha tocado algo de una tabla que no viene, se pide otra vez (ya la pedirá entera)
+    if (CARGADA_ && PEND_.some(function (l) { return l.cambios.some(function (c) { return !r.datos[c.t]; }); })) { SINC_ = true; return; }
+    r.lotes.forEach(function (id) { hechos[id] = 1; });
+    var tenia = PEND_.length;
+    Object.keys(r.datos).forEach(function (t) {
+      var n = HOJA_DE_[t], x = meter_(n, r.datos[t], minis);
+      if (x.falta) { delete VER_[t]; SINC_ = true; } else VER_[t] = r.ver[t];
+      if (x.distinto || tenia) cambiadas.push(n);
+    });
+    CARGADA_ = true; RECIENTES_ = []; SNAP_T_ = Date.parse(r.hora) || 0;
+    // lo pendiente, otra vez encima de los datos frescos
+    var quedan = [];
+    PEND_.forEach(function (l) {
+      if (hechos[l.id]) { BORRA_.push(l.id); return; }
+      try { corre_(l); } catch (e) { l.cambios = []; if (AVISOS_.descartado) AVISOS_.descartado(l, e); }
+      if (l.cambios.length) quedan.push(l); else BORRA_.push(l.id);
+    });
+    PEND_ = quedan;
+    if (quedan.length) apunta_('pend', quedan, 'id');
+    evs.forEach(function (x) { aplicarCambio_(x[0], x[1]); });
+    guardaCopia_();
+    if (evs.length || cambiadas.length) cambiado_();
+    if (AVISOS_.lista) { var f = AVISOS_.lista; AVISOS_.lista = null; f(); }
+  });
+}
+function envia_() {
+  var L = PEND_.slice(0, SOLO_ ? 1 : 50);
+  var quita = function () { PEND_ = PEND_.filter(function (l) { return L.indexOf(l) < 0; }); L.forEach(function (l) { BORRA_.push(l.id); }); guardaCopia_(); };
+  return rpc_('deporte_guardar', { p_lotes: L.map(function (l) { return { id: l.id, c: (l.choques || 0) < 12 ? l.cambios : l.cambios.map(function (c) { return Object.assign({ f: 1 }, c); }) }; }) }).then(function (r) {
+    var t = Date.parse(r.hora) || Date.now();
+    RECIENTES_ = RECIENTES_.filter(function (x) { return x.t > t - 60000; });
+    L.forEach(function (l) { RECIENTES_.push({ cambios: l.cambios, t: t }); });
+    quita();
+    if (!PEND_.length) SOLO_ = false;
+    if (TAPADO_) { TAPADO_ = false; SINC_ = true; }
+  }, function (e) {
+    if (e.red) throw e;
+    if (e.choque) { L.forEach(function (l) { l.choques = (l.choques || 0) + 1; }); SINC_ = true; return; }   // otro ha tocado lo mismo a la vez: lo fresco y encima lo mío
+    if (L.length > 1) { SOLO_ = true; return; }         // la base de datos rechaza algo: se envían de uno en uno
+    quita(); VER_ = {}; SINC_ = true;                   // el rechazado no se guarda: se vuelve a lo que hay en Supabase, y se avisa con lo que era
+    if (AVISOS_.descartado) AVISOS_.descartado(L[0], e);
+  });
+}
+function pideSync_() { SINC_ = true; motor_(); }
+function estado_() { return { pendientes: PEND_.length + ARCH_.length, sinRed: SIN_RED_, vivo: VIVO_, mal: MAL_ }; }
+function avisaEstado_() { if (AVISOS_.estado) AVISOS_.estado(estado_()); }
 
 /* ---------------- 📷 Fotos y 📍 tracks: al cajón público «deporte» de Supabase Storage ---------------- */
 var BUCKET_ = 'deporte';
+var ARCH_ = [];               // archivos sin subir: { ruta, blob, uid }
+var SUBIENDO_ = false, SUBE_T_ = null, BLOBS_ = {};
 function bytes_(base64) {
   var bin = atob(String(base64 || '')), n = bin.length, u8 = new Uint8Array(n);
   for (var i = 0; i < n; i++) u8[i] = bin.charCodeAt(i);
@@ -435,19 +622,39 @@ function bytes_(base64) {
 }
 function nombreLimpio_(s) { return String(s || 'archivo').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.\-]+/g, '_').slice(-80); }
 function urlPublica_(ruta) { return SB.storage.from(BUCKET_).getPublicUrl(ruta).data.publicUrl; }
-/* Sube un archivo y devuelve {id: 'sb:ruta', url} (lo mismo que devolvían subirFoto y subirTrack con Drive) */
+function pendiente_(ruta) { return ARCH_.filter(function (a) { return a.ruta === ruta; })[0]; }
+/* Apunta el archivo en el dispositivo y lo sube por detrás. Devuelve {id: 'sb:ruta', url} (lo mismo que devolvían subirFoto y subirTrack con Drive) */
 function subir_(carpeta, nombre, mime, base64) {
-  mime = mime || 'application/octet-stream';
   var ruta = carpeta + '/' + Date.now().toString(36) + '-' + Utilities.getUuid().slice(0, 8) + '-' + nombreLimpio_(nombre);
-  return SB.storage.from(BUCKET_).upload(ruta, new Blob([bytes_(base64)], { type: mime }), { contentType: mime, upsert: false })
-    .then(function (r) { if (r.error) throw new Error('No he podido subir el archivo: ' + r.error.message); return { id: 'sb:' + ruta, url: urlPublica_(ruta), nombre: nombre }; });
+  var a = { ruta: ruta, blob: new Blob([bytes_(base64)], { type: mime || 'application/octet-stream' }), uid: UID_ };
+  ARCH_.push(a); avisaEstado_();
+  return apunta_('archivos', [a], 'ruta').then(function () { subeArchivos_(); return { id: 'sb:' + ruta, url: urlPublica_(ruta), nombre: nombre }; });
+}
+function subeArchivos_() {
+  if (SUBIENDO_ || !CONECTADA_ || !ARCH_.length) return;
+  clearTimeout(SUBE_T_); SUBIENDO_ = true;
+  var a = ARCH_[0], tope = 60000 + (a.blob.size || 0) / 20;
+  conTope_(SB.storage.from(BUCKET_).upload(a.ruta, a.blob, { contentType: a.blob.type, upsert: false }), tope, 'La conexión no responde').then(function (r) {
+    var e = r && r.error, txt = e ? String(e.message || '') + ' ' + (e.statusCode || e.status || '') : '';
+    if (e && !/already exists|duplicate/i.test(txt)) {
+      if (!/too large|exceeded|mime|\b413\b|\b415\b|invalid key/i.test(txt)) throw errRed_(txt);         // pasajero: se queda guardado y se reintenta
+      if (AVISOS_.descartado) AVISOS_.descartado({ fn: 'subirFoto', args: [a.ruta.replace(/^[^/]*\/[^-]*-[^-]*-/, '')], hora: Date.now() }, new Error(e.message));
+    }
+    ARCH_ = ARCH_.filter(function (x) { return x !== a; }); SUBIENDO_ = false;
+    transaccion_(['archivos'], 'readwrite', function (tx) { tx.objectStore('archivos').delete(a.ruta); });
+    avisaEstado_(); subeArchivos_();
+  }).catch(function () { SUBIENDO_ = false; SUBE_T_ = setTimeout(subeArchivos_, 8000); avisaEstado_(); });
 }
 function subirFoto(nombre, base64) { return subir_('fotos', (nombre || 'foto') + '.jpg', 'image/jpeg', base64); }
 function subirTrack(nombre, base64, mime) { return subir_('tracks', nombre || ('track-' + Date.now() + '.gpx'), mime, base64); }
 /* Dónde está una foto: en el cajón de Supabase (sb:…), en otra web (https:…) o en Drive (ID de archivo) */
 function urlFoto_(id) {
   id = String(id || '');
-  if (/^sb:/.test(id)) return urlPublica_(id.slice(3));
+  if (/^sb:/.test(id)) {
+    var ruta = id.slice(3), a = pendiente_(ruta);
+    if (a && typeof URL !== 'undefined' && URL.createObjectURL) return BLOBS_[ruta] || (BLOBS_[ruta] = URL.createObjectURL(a.blob));      // aún no se ha subido: se ve la de aquí
+    return urlPublica_(ruta);
+  }
   if (/^https?:/i.test(id)) return id;
   return 'https://lh3.googleusercontent.com/d/' + id + '=w1600';
 }
@@ -455,21 +662,23 @@ function fotoData(id) { return urlFoto_(id); }
 /* Lee el track para dibujarlo: los del cajón se leen directos; los de Drive no se pueden leer desde la web (se abren con su enlace) */
 function leerTrack(id) {
   id = String(id || '');
-  if (!/^sb:/.test(id)) return Promise.reject(new Error('Este track está en Drive: ábrelo con su enlace'));
-  return fetch(urlPublica_(id.slice(3))).then(function (r) { if (!r.ok) throw new Error('No he podido leer el track (' + r.status + ')'); return r.text(); });
+  if (!/^sb:/.test(id)) throw new Error('Este track está en Drive: ábrelo con su enlace');
+  var a = pendiente_(id.slice(3));
+  if (a) return a.blob.text();
+  return fetch(urlPublica_(id.slice(3))).then(function (r) { if (!r.ok) throw new Error('No he podido leer el track (' + r.status + ')'); return r.text(); }, function () { throw new Error('Para ver el recorrido hace falta conexión'); });
 }
 /* Trae una foto desde un enlace (imagen directa, página de la tienda…): la descarga la función «conocimientos» de Supabase,
  * que la guarda en su cajón público y devuelve su dirección. Devuelve {id, url, data} como hacía Apps Script (data = de dónde hacer la miniatura). */
 function fotoDesdeEnlace(nombre, u) {
   u = String(u || '').trim(); if (!/^https?:/i.test(u)) u = 'https://' + u;
   var dr = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=|thumbnail\?id=)([\w-]+)/) || u.match(/googleusercontent\.com\/d\/([\w-]+)/);
-  if (dr) { var ud = urlFoto_(dr[1]); return Promise.resolve({ id: dr[1], url: 'https://drive.google.com/file/d/' + dr[1] + '/view', data: ud }); }
-  if (/\/storage\/v1\/object\/public\//.test(u)) return Promise.resolve({ id: u, url: u, data: u });
+  if (dr) return { id: dr[1], url: 'https://drive.google.com/file/d/' + dr[1] + '/view', data: urlFoto_(dr[1]) };
+  if (/\/storage\/v1\/object\/public\//.test(u)) return { id: u, url: u, data: u };
   return SB.functions.invoke('conocimientos', { body: { accion: 'imagen', url: u } }).then(function (r) {
     if (r.error) {
       var ctx = r.error.context;
       if (ctx && typeof ctx.json === 'function') return ctx.json().then(function (j) { throw new Error((j && j.error) || r.error.message); }, function () { throw new Error(r.error.message); });
-      throw new Error(r.error.message || String(r.error));
+      throw new Error(/fetch|send a request/i.test(r.error.message) ? 'Para traer una foto de un enlace hace falta conexión' : r.error.message || String(r.error));
     }
     if (r.data && r.data.error) throw new Error(r.data.error);
     var url = r.data.resultado;
@@ -477,73 +686,103 @@ function fotoDesdeEnlace(nombre, u) {
   });
 }
 
-/* ---------------- Cargar de Supabase y guardar lo que cambia ---------------- */
-function huellaFila_(cab, fila) { var o = {}; cab.forEach(function (c, i) { var x = fila[i]; o[c] = (x === '' || x === undefined || x === null) ? null : String(x); }); return o; }
-function leerTabla_(nombre) {
-  var todas = [];
-  function pagina(desde) {
-    return SB.from(TABLA_[nombre]).select('*').order('fila').range(desde, desde + 999).then(function (r) {
-      if (r.error) throw new Error('No puedo leer ' + nombre + ': ' + r.error.message);
-      todas = todas.concat(r.data || []);
-      return (r.data || []).length === 1000 ? pagina(desde + 1000) : todas;
-    });
+/* ---------------- Las funciones que llama la página (las mismas que usaba con Apps Script) ---------------- */
+var LEEN_ = { getData: getData, subirFoto: subirFoto, subirTrack: subirTrack, leerTrack: leerTrack, fotoData: fotoData, fotoDesdeEnlace: fotoDesdeEnlace };
+var CAMBIAN_ = { guardar: guardar, guardarLote: guardarLote, borrar: borrar, borrarSesion: borrarSesion, completarPlan: completarPlan, marcarCheck: marcarCheck,
+  guardarSesionGym: function (s, filas) { vivos_('Sesiones', [s]); return guardarSesionGym(s, filas); }, guardarPersona: function (p) { vivos_('Personas', [p]); return guardarPersona(p); } };
+var LOTE_N_ = 0, ULT_ = 0;
+/* En orden aunque el reloj del aparato se atrase */
+function idLote_() { ULT_ = Math.max(Date.now(), ULT_); return ULT_.toString(36) + ('000' + (LOTE_N_++ % 46656).toString(36)).slice(-3) + '-' + Math.random().toString(36).slice(2, 8); }
+/* Hace una operación en memoria y apunta en el lote qué ha cambiado */
+function corre_(lote) {
+  var r; LOTE_ = lote; IDN_ = 0;
+  try { r = CAMBIAN_[lote.fn].apply(null, JSON.parse(JSON.stringify(lote.args))); lote.cambios = cambios_(); }
+  catch (e) { deshace_(); throw e; }
+  finally { LOTE_ = null; }
+  return r;
+}
+function llamar_(fn, args) {
+  if (LEEN_[fn]) return LEEN_[fn].apply(null, args);
+  if (!CAMBIAN_[fn]) throw new Error('La web no sabe hacer «' + fn + '»');
+  if (!CARGADA_) throw new Error('Los datos aún no han llegado');
+  var lote = { hora: Date.now(), fn: fn, args: JSON.parse(JSON.stringify(args)), ids: [], uid: UID_, cambios: [] }, r = corre_(lote);
+  if (lote.cambios.length) {
+    lote.id = idLote_();
+    PEND_.push(lote); apunta_('pend', [lote], 'id'); guardaCopia_(); motor_();
   }
-  return pagina(0);
+  return r;
 }
-var CARGADO_ = false, VIEJO_ = false;
-function cargar_() {
-  var nombres = Object.keys(TABLA_);
-  return Promise.all(nombres.map(leerTabla_)).then(function (res) {
-    nombres.forEach(function (n, k) {
-      var cab = ESQUEMA[n].slice();
-      var filas = res[k].map(function (o) { return cab.map(function (c) { return celda_(n, c, o[c]); }); });
-      HOJAS_[n] = new Hoja(n, cab, filas);
-      ORIG_[n] = {};
-      filas.forEach(function (f) { ORIG_[n][f[0]] = JSON.stringify(huellaFila_(cab, f)); });
-    });
-    CARGADO_ = true; VIEJO_ = false;
-  });
-}
-/* Lo que ha cambiado en memoria desde la última vez → Supabase (filas nuevas o cambiadas, y las borradas) */
-function enviar_() {
-  var tareas = [];
-  Object.keys(HOJAS_).forEach(function (n) {
-    var h = HOJAS_[n], cab = h.v[0], ahora = {}, cambios = [];
-    for (var i = 1; i < h.v.length; i++) {
-      var o = huellaFila_(cab, h.v[i]);
-      if (!o.id || ahora[o.id]) continue;
-      var ser = JSON.stringify(o); ahora[o.id] = ser;
-      if (ORIG_[n][o.id] !== ser) cambios.push(o);
+
+/* ---------------- Tiempo real: lo que cambia en otro aparato entra solo ---------------- */
+/* Lo mío que aún no se ha guardado (o se guardó después de este aviso) se queda encima. null = lo he borrado yo */
+function encima_(t, id, row, commit) {
+  var L = RECIENTES_.filter(function (x) { return x.t > commit; }).concat(PEND_), o = row;
+  for (var i = 0; i < L.length; i++) for (var j = 0; j < L[i].cambios.length; j++) {
+    var c = L[i].cambios[j], v = null;
+    if (c.t !== t) continue;
+    if (c.b) { if (c.b.indexOf(id) >= 0) return null; }
+    else if (c.v) { if (c.k.indexOf(id) >= 0) v = c.v; }
+    else if (c.n) v = c.n.filter(function (x) { return x.id === id; })[0];
+    if (v) {
+      if (L[i].id && Object.keys(v).some(function (x) { return x in row && String(row[x] == null ? '' : row[x]) !== String(v[x] == null ? '' : v[x]); })) TAPADO_ = true;
+      o = Object.assign({}, o, v);
     }
-    var fuera = Object.keys(ORIG_[n]).filter(function (id) { return ahora[id] === undefined; });
-    if (cambios.length) tareas.push(SB.from(TABLA_[n]).upsert(cambios, { onConflict: 'id' }).then(function (r) { if (r.error) throw new Error('No he podido guardar en ' + n + ': ' + r.error.message); }));
-    if (fuera.length) tareas.push(SB.from(TABLA_[n]).delete().in('id', fuera).then(function (r) { if (r.error) throw new Error('No he podido borrar en ' + n + ': ' + r.error.message); }));
-    ORIG_[n] = ahora;
-  });
-  return Promise.all(tareas).catch(function (e) { VIEJO_ = true; throw e; });
+  }
+  return o;
 }
-
-/* ---------------- Lo que la página puede pedir ---------------- */
-var DATOS_ = { getData: getData, guardar: guardar, guardarLote: guardarLote, borrar: borrar, guardarSesionGym: guardarSesionGym, borrarSesion: borrarSesion, completarPlan: completarPlan, setup: setup };
-var FUERA_ = { subirFoto: subirFoto, subirTrack: subirTrack, leerTrack: leerTrack, fotoData: fotoData, fotoDesdeEnlace: fotoDesdeEnlace };
-var COLA_ = Promise.resolve();
-function listo_() { return (!CARGADO_ || VIEJO_) ? cargar_() : Promise.resolve(); }
-function llamar(fn, args) {
-  if (FUERA_[fn]) return Promise.resolve().then(function () { return FUERA_[fn].apply(null, args); });   // no tocan las tablas: no esperan a la cola
-  if (!DATOS_[fn]) return Promise.reject(new Error('La web no sabe hacer «' + fn + '»'));
-  var p = COLA_.then(function () {
-    return listo_().then(function () {
-      var r = DATOS_[fn].apply(null, args);
-      return enviar_().then(function () { return r; });
+function aplicarCambio_(tabla, ev) {
+  var n = HOJA_DE_[tabla]; if (!n || !HOJAS_[n]) return false;
+  var commit = Date.parse(ev.commit_timestamp || '') || Infinity;
+  if (commit < SNAP_T_ - 500) return false;              // ya venía en la última foto
+  delete VER_[tabla];
+  if (ev.eventType === 'DELETE') return quitaFila_(n, String((ev.old || {}).id));
+  var row = ev.new || {}, id = String(row.id == null ? '' : row.id);
+  row = encima_(tabla, id, row, commit);
+  return row ? ponFila_(n, row) : false;
+}
+var CAMBIO_T_ = null;
+function cambiado_() { if (!CAMBIO_T_) CAMBIO_T_ = setTimeout(function () { CAMBIO_T_ = null; if (AVISOS_.cambio) AVISOS_.cambio(); }, 20); }     // varios avisos seguidos: se pinta una vez
+var CANAL_ = null, CANAL_N_ = 0, VIVO_ = false;
+function escuchar_() {
+  var viejo = CANAL_, n = ++CANAL_N_; VIVO_ = false;
+  if (viejo) try { SB.removeChannel(viejo); } catch (e) {}
+  var canal = CANAL_ = SB.channel('deporte-' + n + '-' + Math.random().toString(36).slice(2, 7));
+  Object.keys(HOJA_DE_).forEach(function (t) {
+    canal.on('postgres_changes', { event: '*', schema: 'public', table: t }, function (ev) {
+      if (n !== CANAL_N_) return;
+      if (DURANTE_) DURANTE_.push([t, ev]);
+      if (aplicarCambio_(t, ev)) { cambiado_(); guardaCopia_(); }
     });
   });
-  COLA_ = p.catch(function () {});
-  return p;
+  // «system» avisa de cuándo empiezan de verdad a llegar los cambios: entonces se pide lo que haya podido escaparse
+  canal.on('system', {}, function (m) { if (n === CANAL_N_ && m && m.extension === 'postgres_changes' && m.status === 'ok') { VIVO_ = true; pideSync_(); } });
+  canal.subscribe(function (estado) {
+    if (n !== CANAL_N_) return;
+    if (estado === 'SUBSCRIBED') setTimeout(function () { if (n === CANAL_N_ && !VIVO_) { VIVO_ = true; pideSync_(); } }, 3000);
+    else { VIVO_ = false; avisaEstado_(); }
+  });
+}
+/* Red de seguridad: cada minuto se comprueba que no falte nada (o cada 8 s si el tiempo real está caído) */
+var VIGIA_ = 0;
+function vigila_() {
+  if (VIGIA_) return; VIGIA_ = 1;
+  var ult = Date.now();
+  setInterval(function () {
+    if (typeof document !== 'undefined' && document.hidden) return;
+    if (!CONECTADA_ || Date.now() - ult < (VIVO_ ? 60000 : 8000)) return;
+    ult = Date.now(); if (!SIN_RED_) pideSync_();
+  }, 4000);
 }
 
+var AVISOS_ = {};
 return {
-  iniciar: function (conf, cliente) { CONF.url = conf.url; CONF.key = conf.key; SB = cliente; },
-  llamar: llamar,
-  viejo: function () { VIEJO_ = true; }
+  /* avisos: { cambio(), estado(e), descartado(lote, error), lista(), sinAcceso() } */
+  iniciar: function (conf, sb, avisos) { CONF.url = conf.url; CONF.key = conf.key; SB = sb; AVISOS_ = avisos || {}; },
+  abrirCopia: abreCopia_,
+  conectar: function (uid) { UID_ = uid; if (CONECTADA_) return; CONECTADA_ = true; pideSync_(); escuchar_(); vigila_(); },
+  /* la app vuelve a la pantalla o vuelve la conexión: lo fresco ya, y el tiempo real de nuevo si ha podido morir */
+  volver: function (msFuera) { if (!CONECTADA_) return; FALLOS_ = 0; if (msFuera > 20000 || !VIVO_) escuchar_(); pideSync_(); subeArchivos_(); },
+  llamar: function (fn, args) { try { return Promise.resolve(llamar_(fn, JSON.parse(JSON.stringify(args || [])))); } catch (e) { return Promise.reject(e); } },
+  hoy: hoy_, estado: estado_, olvidar: olvida_, guardaYa: guardaCopiaYa_
 };
 })();
